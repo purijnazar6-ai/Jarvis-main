@@ -1,0 +1,23 @@
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
+
+# Jarvis account data, recovery hashes, notes, and logs
+/data/
+/jarvis_prototype/data/
+**/users.json
+**/deleted_accounts.json
+**/users.corrupt
+**/deleted_accounts.corrupt
+**/.users.json.*
+**/.deleted_accounts.json.*
+**/jarvis.log
+**/notes/*.txt
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
