@@ -5,7 +5,13 @@ Account system (register / login) plus a modular voice and text assistant, in on
 ## Run
     python -m jarvis
 
-Pick a language, register, log in, then choose **Start Jarvis** (text or voice).
+This opens the desktop interface for registration, sign-in, account recovery, and
+chatting with Jarvis. After signing in, changing the language updates both the
+interface and assistant and saves the choice to your account. To use the text-only
+terminal interface, run `python -m jarvis --cli`.
+
+The desktop interface uses Python's built-in Tkinter. On Debian or Ubuntu, install
+it with `sudo apt install python3-tk` if `import tkinter` is unavailable.
 
 ## Optional features
 - Voice mode: `pip install pyttsx3 SpeechRecognition pyaudio`, say "Jarvis, what time is it".

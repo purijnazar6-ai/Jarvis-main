@@ -6,7 +6,10 @@ Account system (register / login) plus a modular voice and text assistant, in on
     cd jarvis_prototype
     python3 -m jarvis
 
-Pick a language, register, log in, then choose **Start Jarvis** (text or voice).
+This opens the desktop interface for registration, sign-in, account recovery, and
+chatting with Jarvis. After signing in, changing the language updates both the
+interface and assistant and saves the choice to your account. To use the text-only
+terminal interface instead, run `python3 -m jarvis --cli`.
 
 ## Linux setup
 Jarvis requires Python 3.10 or newer. From the repository directory, create and
@@ -37,6 +40,9 @@ Ubuntu, install PortAudio and a speech engine before installing the Python extra
 sudo apt install portaudio19-dev python3-dev espeak-ng
 python -m pip install pyttsx3 SpeechRecognition pyaudio
 ```
+
+The desktop interface uses Python's built-in Tkinter. On Debian or Ubuntu, install
+it with `sudo apt install python3-tk` if `import tkinter` is unavailable.
 
 Voice recognition needs an internet connection and sends audio to Google's speech
 recognition service. Speech output depends on the voices installed on your system;
