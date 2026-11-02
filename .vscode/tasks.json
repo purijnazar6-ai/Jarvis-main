@@ -10,7 +10,7 @@
 			"group": "build"
 		},
 		{
-			"label": "Run Security Gateway Demo",
+			"label": "Run Security Gateway GUI",
 			"type": "shell",
 			"command": "python3",
 			"args": [

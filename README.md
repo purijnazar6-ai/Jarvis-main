@@ -50,6 +50,20 @@ python -m pip install psutil
 To enable AI replies, set `ANTHROPIC_API_KEY` in the shell before starting Jarvis.
 Keep the key out of source files and shell command history.
 
+## Security gateway GUI demo
+The tagged security gateway demo has a separate desktop window with buttons for
+each allowed action. The buttons only authorize demo requests; no lights, music,
+weather service, or system actions are actually triggered. On Debian or Ubuntu,
+install Tkinter if needed:
+
+```sh
+sudo apt install python3-tk
+python3 "Security mode/prot"
+```
+
+In VS Code, run the **Run Security Gateway GUI** task. The Jarvis assistant itself
+continues to run in the terminal.
+
 ## Optional features
 - Voice mode: `pip install pyttsx3 SpeechRecognition pyaudio`, say "Jarvis, what time is it".
 - System status with CPU/RAM: `pip install psutil`.
