@@ -105,3 +105,45 @@ def test_local_model_uses_selected_language_and_previous_turns(user, monkeypatch
         {"role": "user", "content": "first question"},
         {"role": "assistant", "content": "first answer"},
     ]
+
+
+def test_local_model_uses_selected_personality_and_saved_context(user, monkeypatch):
+    session = Session(user, Speaker(enabled=False), offline=True)
+    monkeypatch.setenv("BUTLER_LOCAL_MODEL", "local-model")
+    monkeypatch.setattr(
+        local_inference.preferences, "load",
+        lambda: {**local_inference.preferences.DEFAULTS, "personality": "Analyst"},
+    )
+    monkeypatch.setattr(
+        local_inference.memory, "load", lambda _user_id: ["Prefers concise summaries"],
+    )
+    opener = SimpleNamespace(open=Mock(return_value=_response()))
+
+    with patch(
+        "jarvis.assistant.local_inference.urllib.request.build_opener",
+        return_value=opener,
+    ):
+        local_inference.ask("Summarize this report", session)
+
+    payload = json.loads(opener.open.call_args.args[0].data)
+    prompt = payload["messages"][0]["content"]
+    assert "Selected personality: Analyst" in prompt
+    assert "Avoid jokes and ornamental language" in prompt
+    assert "Prefers concise summaries" in prompt
+
+
+def test_offline_analysis_uses_configured_local_model(user, monkeypatch):
+    session = Session(user, Speaker(enabled=False), offline=True)
+    monkeypatch.setenv("BUTLER_LOCAL_MODEL", "local-model")
+    opener = SimpleNamespace(open=Mock(return_value=_response("Findings")))
+
+    with patch(
+        "jarvis.assistant.local_inference.urllib.request.build_opener",
+        return_value=opener,
+    ):
+        result = handle("analysis:\nA report with several findings.", session)
+
+    payload = json.loads(opener.open.call_args.args[0].data)
+    assert result == "Findings"
+    assert "supporting evidence" in payload["messages"][-1]["content"]
+    assert "A report with several findings." in payload["messages"][-1]["content"]

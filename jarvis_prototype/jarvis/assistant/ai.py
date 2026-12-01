@@ -9,6 +9,7 @@ import urllib.request
 from datetime import datetime
 
 from .. import config, memory, preferences, rag, secrets
+from ..butler_style import personality_guidance, phrasebook_guidance, speech_protocol
 from ..i18n import LANGUAGE_NAMES, get_lang, t
 from ..profiles import GUIDANCE
 from .core import Session
@@ -167,24 +168,25 @@ def ask(text: str, session: Session, *, task_mode: str = "general") -> str:
         "findings with severity and line numbers when possible, then give a concise overall assessment. "
         "Distinguish confirmed bugs from suggestions. Never claim the code was executed. "
         if task_mode == "code_review" else
-        "Analyze the supplied text carefully. Separate observations from assumptions, identify "
-        "key themes and evidence, and provide concise actionable conclusions. "
+        "Analyze the supplied text carefully. Lead with a concise conclusion, then organize "
+        "relevant observations, evidence, assumptions or uncertainty, and practical next steps. "
+        "Do not pad the answer with hidden reasoning or unsupported conclusions. "
         if task_mode == "analysis" else ""
     )
+    personality = str(current_preferences.get("personality", "Gentleman"))
     log.debug("AI task prepared (mode=%s, input_chars=%d)", task_mode, len(text))
     original_history_length = len(session.history)
     session.history.append({"role": "user", "content": text})
     body = {
         "model": config.MODEL,
-        "max_tokens": 1400 if task_mode in {"code_review", "analysis"} else 600,
+        "max_tokens": 1800 if task_mode in {"code_review", "analysis"} else 700,
         "system": (
-            f"You are B.U.T.L.E.R., a concise personal assistant talking to {session.user.name}. "
-            f"Answer in {language} with a warm, natural, thoughtful voice. Be clear and concise, "
-            "and sound like a capable conversation partner rather than a command-line tool. "
-            "Usually answer in one to three short sentences, except for structured analysis tasks. "
-            "Avoid forced enthusiasm or false "
-            "claims about emotions. Ask a brief follow-up only when it will help move the "
-            "conversation forward. "
+            f"You are B.U.T.L.E.R., a refined, discreet personal assistant talking to "
+            f"{session.user.name}. Answer in {language}. {speech_protocol()} "
+            f"{phrasebook_guidance(get_lang())} "
+            f"Selected personality: {personality}. {personality_guidance(personality)} "
+            "Keep ordinary replies brief, usually one to three sentences; use clear structure "
+            "for complex explanations and analysis. Ask a follow-up only when it is needed. "
             f"Current work profile: {session.work_mode}. {work_guidance} {task_guidance}"
             f"{memory_context}{knowledge_context} "
             "For cybersecurity, focus on defensive learning and authorized, isolated labs. "

@@ -33,6 +33,10 @@ Remove personal data, API keys, and other secrets from logs and examples.
   credentials.
 - Update the README when setup requirements or supported behavior changes.
 - Never include account data, local settings, API keys, or private screenshots.
+- Submit original or appropriately licensed contributions and preserve third-party
+  attribution and license notices.
+- For security-sensitive changes, include the threat addressed and tests or other
+  evidence of the mitigation; do not make unsupported standards-compliance claims.
 
 By contributing, you agree that your contribution is provided under the
 project's MIT License.

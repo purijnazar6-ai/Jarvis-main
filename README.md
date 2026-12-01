@@ -1,8 +1,22 @@
 # B.U.T.L.E.R. Vanilla Edition 1.00
 
 Open-source local-first assistant, distributed under the [MIT License](LICENSE).
-See [NOTICE.md](NOTICE.md) for SPDX identification and third-party attribution details.
+Original project-authored source, scripts, documentation, and bundled project
+assets are covered by that license unless a file says otherwise. Optional
+third-party packages, models, and online services retain their own licenses and
+terms; see [NOTICE.md](NOTICE.md).
+
+**GNU/Linux · Cybersecurity · Open Source — the B.U.T.L.E.R. way.**
+
+B.U.T.L.E.R. is built around open systems, defensive cybersecurity, and user
+control. Linux is the primary environment; other platforms and integrations may
+have different levels of support.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and contribution guidance.
+See [PRIVACY.md](PRIVACY.md) for the application privacy policy and optional network
+services.
+See [SECURITY_ROADMAP.md](SECURITY_ROADMAP.md) for planned security improvements
+informed by ISO/IEC 27002 and ISO/IEC 27033. This is not a certification claim.
 
 See [ANNOUNCEMENT.md](ANNOUNCEMENT.md) for the release announcement draft.
 

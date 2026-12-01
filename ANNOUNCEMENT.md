@@ -1,8 +1,9 @@
 # Introducing B.U.T.L.E.R. Vanilla Edition 1.00
 
 B.U.T.L.E.R. is a local-first assistant for everyday questions, focused work,
-and practical computer tasks. Vanilla Edition 1.00 brings its core assistant,
-cybersecurity workbench, and customization into one desktop app.
+and practical computer tasks. Its guiding principle is **GNU/Linux · Cybersecurity
+· Open Source — the B.U.T.L.E.R. way.** Vanilla Edition 1.00 brings its core
+assistant, cybersecurity workbench, and customization into one desktop app.
 
 ## What’s included
 

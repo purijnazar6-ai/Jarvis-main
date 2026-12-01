@@ -6,10 +6,12 @@ import base64
 import copy
 import math
 import os
+import platform
 import queue
 import shutil
 import struct
 import subprocess
+import uuid
 import zipfile
 import xml.etree.ElementTree as ET
 import tkinter as tk
@@ -978,6 +980,72 @@ LOCAL_UI_TEXT = {
     "permissions_tab": {"en": "Permissions", "uk": "Дозволи", "es": "Permisos", "fr": "Autorisations", "de": "Berechtigungen", "it": "Permessi", "pt": "Permissões", "pl": "Uprawnienia", "tr": "İzinler", "ar": "الأذونات"},
     "security_tab": {"en": "Security", "uk": "Безпека", "es": "Seguridad", "fr": "Sécurité", "de": "Sicherheit", "it": "Sicurezza", "pt": "Segurança", "pl": "Bezpieczeństwo", "tr": "Güvenlik", "ar": "الأمان"},
     "feedback_tab": {"en": "Feedback", "uk": "Відгук", "es": "Comentarios", "fr": "Commentaires", "de": "Feedback", "it": "Feedback", "pt": "Comentários", "pl": "Opinie", "tr": "Geri bildirim", "ar": "ملاحظات"},
+    "feedback_local_note": {
+        "en": "Share a bug report, idea, or general note. Feedback is saved only on this device.",
+        "uk": "Поділіться повідомленням про помилку, ідеєю або загальним відгуком. Дані зберігаються лише на цьому пристрої.",
+    },
+    "feedback_category": {"en": "Category", "uk": "Категорія"},
+    "feedback_general": {"en": "General", "uk": "Загальне"},
+    "feedback_bug": {"en": "Bug report", "uk": "Повідомлення про помилку"},
+    "feedback_idea": {"en": "Idea", "uk": "Ідея"},
+    "feedback_prompt": {
+        "en": "What happened, or what would you like to see?",
+        "uk": "Що сталося або що ви хотіли б бачити?",
+    },
+    "save_feedback": {"en": "Save feedback", "uk": "Зберегти відгук"},
+    "feedback_saved_inline": {"en": "Saved locally.", "uk": "Збережено локально."},
+    "feedback_character_count": {"en": "{count} / 5,000 characters", "uk": "{count} / 5 000 символів"},
+    "personality_label": {"en": "Butler personality", "uk": "Особистість дворецького"},
+    "personality_gentleman": {"en": "Gentleman", "uk": "Джентльмен"},
+    "personality_analyst": {"en": "Analyst", "uk": "Аналітик"},
+    "personality_witty": {"en": "Witty Butler", "uk": "Дотепний дворецький"},
+    "personality_executive": {"en": "Executive", "uk": "Керівник"},
+    "personality_hint": {
+        "en": "Choose the tone for online and local AI replies.",
+        "uk": "Оберіть тон відповідей онлайн- і локального ШІ.",
+    },
+    "analyze_chat": {"en": "Analyze text", "uk": "Проаналізувати текст"},
+    "composer_multiline_hint": {
+        "en": "Enter adds a line · Ctrl+Enter sends",
+        "uk": "Enter додає рядок · Ctrl+Enter надсилає",
+    },
+    "composer_placeholder": {
+        "en": "Message B.U.T.L.E.R…",
+        "uk": "Напишіть повідомлення B.U.T.L.E.R…",
+    },
+    "feedback_priority": {"en": "Priority", "uk": "Пріоритет"},
+    "feedback_low": {"en": "Low", "uk": "Низький"},
+    "feedback_normal": {"en": "Normal", "uk": "Звичайний"},
+    "feedback_high": {"en": "High", "uk": "Високий"},
+    "feedback_steps": {"en": "Steps to reproduce", "uk": "Кроки для відтворення"},
+    "feedback_attach_screenshot": {"en": "Attach screenshot…", "uk": "Додати знімок екрана…"},
+    "feedback_remove_screenshot": {"en": "Remove", "uk": "Видалити"},
+    "feedback_screenshot_types": {"en": "Screenshot (PNG or GIF)", "uk": "Знімок екрана (PNG або GIF)"},
+    "feedback_include_system": {
+        "en": "Include app version, OS, and Python version with this feedback",
+        "uk": "Додати версію застосунку, ОС і Python до цього відгуку",
+    },
+    "feedback_system_privacy": {
+        "en": "Included by default. Uncheck to omit it. No username, device name, or network details are included.",
+        "uk": "Додається за замовчуванням. Зніміть прапорець, щоб не додавати. Ім’я користувача, назва пристрою та мережеві дані не включаються.",
+    },
+    "feedback_history": {"en": "Review saved feedback…", "uk": "Переглянути збережені відгуки…"},
+    "feedback_search": {"en": "Search", "uk": "Пошук"},
+    "feedback_date_filter": {"en": "Date (YYYY-MM-DD)", "uk": "Дата (РРРР-ММ-ДД)"},
+    "feedback_date_column": {"en": "Date", "uk": "Дата"},
+    "feedback_category_column": {"en": "Category", "uk": "Категорія"},
+    "feedback_priority_column": {"en": "Priority", "uk": "Пріоритет"},
+    "feedback_summary_column": {"en": "Feedback", "uk": "Відгук"},
+    "feedback_all_categories": {"en": "All categories", "uk": "Усі категорії"},
+    "feedback_no_entries": {"en": "No saved feedback matches these filters.", "uk": "За цими фільтрами відгуків не знайдено."},
+    "feedback_export": {"en": "Export selected / all…", "uk": "Експортувати вибране / усе…"},
+    "feedback_delete": {"en": "Delete selected", "uk": "Видалити вибране"},
+    "feedback_delete_all": {"en": "Delete all", "uk": "Видалити все"},
+    "feedback_confirm_delete": {"en": "Delete the selected feedback and its attached screenshot?", "uk": "Видалити вибраний відгук і прикріплений знімок екрана?"},
+    "feedback_confirm_delete_all": {"en": "Delete all feedback saved on this device and its attached screenshots?", "uk": "Видалити всі відгуки на цьому пристрої та прикріплені знімки екрана?"},
+    "feedback_export_types": {"en": "Feedback archive", "uk": "Архів відгуків"},
+    "feedback_view_title": {"en": "Saved feedback", "uk": "Збережені відгуки"},
+    "feedback_steps_limit": {"en": "Reproduction steps are limited to 2,000 characters.", "uk": "Кроки для відтворення обмежено 2 000 символами."},
     "license_tab": {"en": "License", "uk": "Ліцензія", "es": "Licencia", "fr": "Licence", "de": "Lizenz", "it": "Licenza", "pt": "Licença", "pl": "Licencja", "tr": "Lisans", "ar": "الترخيص"},
     "focus_length": {"en": "Session length · minutes", "uk": "Тривалість сесії · хвилини", "es": "Duración · minutos", "fr": "Durée · minutes", "de": "Dauer · Minuten", "it": "Durata · minuti", "pt": "Duração · minutos", "pl": "Czas sesji · minuty", "tr": "Oturum süresi · dakika", "ar": "مدة الجلسة · دقائق"},
     "work_profile_label": {"en": "Work profile", "uk": "Робочий профіль", "es": "Perfil de trabajo", "fr": "Profil de travail", "de": "Arbeitsprofil", "it": "Profilo di lavoro", "pt": "Perfil de trabalho", "pl": "Profil pracy", "tr": "Çalışma profili", "ar": "ملف العمل"},
@@ -989,6 +1057,38 @@ LOCAL_UI_TEXT = {
     "clear_chat_body": {"en": "This clears the current conversation from this device, including its in-memory AI context. It cannot remove data already sent to an online provider or saved memories. Continue?", "uk": "Це очистить поточну розмову та локальний контекст ШІ на цьому пристрої. Це не видаляє дані, вже надіслані онлайн-сервісу, або збережені спогади. Продовжити?", "es": "Esto borra la conversación actual y el contexto local de IA. No elimina datos ya enviados al proveedor ni los recuerdos guardados. ¿Continuar?", "fr": "Cela efface la conversation et le contexte IA local. Les données déjà envoyées au fournisseur et les souvenirs enregistrés ne sont pas supprimés. Continuer ?", "de": "Dies löscht das aktuelle Gespräch und den lokalen KI-Kontext. Bereits gesendete Daten und gespeicherte Erinnerungen bleiben bestehen. Fortfahren?", "it": "Questo cancella la conversazione e il contesto IA locale. Non elimina i dati già inviati al provider né i ricordi salvati. Continuare?", "pt": "Isto apaga a conversa atual e o contexto local da IA. Não remove dados já enviados nem memórias guardadas. Continuar?", "pl": "Spowoduje to usunięcie bieżącej rozmowy i lokalnego kontekstu AI. Nie usunie danych już wysłanych ani zapisanych wspomnień. Kontynuować?", "tr": "Bu işlem mevcut sohbeti ve yerel yapay zekâ bağlamını siler. Sağlayıcıya gönderilmiş verileri veya kayıtlı anıları silmez. Devam edilsin mi?", "ar": "سيؤدي هذا إلى مسح المحادثة الحالية وسياق الذكاء الاصطناعي المحلي. لن يحذف البيانات المرسلة سابقًا أو الذكريات المحفوظة. هل تريد المتابعة؟"},
     "apply_settings": {"en": "Apply settings", "uk": "Застосувати", "es": "Aplicar ajustes", "fr": "Appliquer", "de": "Einstellungen übernehmen", "it": "Applica", "pt": "Aplicar definições", "pl": "Zastosuj", "tr": "Ayarları uygula", "ar": "تطبيق الإعدادات"},
     "close": {"en": "Close", "uk": "Закрити", "es": "Cerrar", "fr": "Fermer", "de": "Schließen", "it": "Chiudi", "pt": "Fechar", "pl": "Zamknij", "tr": "Kapat", "ar": "إغلاق"},
+    "profile": {"en": "Personal information", "uk": "Особисті дані"},
+    "profile_name": {"en": "Username", "uk": "Ім'я користувача"},
+    "profile_nickname": {"en": "Nickname", "uk": "Нікнейм"},
+    "profile_language": {"en": "Interface language", "uk": "Мова інтерфейсу"},
+    "profile_created": {"en": "Profile created", "uk": "Дата створення профілю"},
+    "profile_nickname_invalid": {
+        "en": "Nickname must be 30 characters or fewer.",
+        "uk": "Нікнейм має містити не більше 30 символів.",
+    },
+    "profile_about": {"en": "About me", "uk": "Про мене"},
+    "profile_photo": {"en": "Choose photo…", "uk": "Вибрати фото…"},
+    "profile_photo_remove": {"en": "Remove photo", "uk": "Видалити фото"},
+    "profile_photo_empty": {"en": "No photo", "uk": "Немає фото"},
+    "profile_local_note": {
+        "en": "Profile details are saved on this computer.",
+        "uk": "Дані профілю зберігаються на цьому комп’ютері.",
+    },
+    "profile_name_required": {
+        "en": "Enter a name of up to 60 characters.",
+        "uk": "Введіть ім’я довжиною до 60 символів.",
+    },
+    "profile_about_invalid": {
+        "en": "About me must be 160 characters or fewer.",
+        "uk": "Поле «Про мене» має містити не більше 160 символів.",
+    },
+    "profile_photo_invalid": {
+        "en": "Choose a readable PNG or GIF image, or remove the current photo.",
+        "uk": "Виберіть доступне зображення PNG або GIF чи видаліть поточне фото.",
+    },
+    "profile_catalog": {"en": "Work profile catalog", "uk": "Каталог робочих профілів"},
+    "edit_profile": {"en": "Edit profile…", "uk": "Редагувати профіль…"},
+    "profile_current": {"en": "CURRENT PROFILE", "uk": "ПОТОЧНИЙ ПРОФІЛЬ"},
     "theme_label": {"en": "Interface theme", "uk": "Тема інтерфейсу", "es": "Tema de interfaz", "fr": "Thème de l’interface", "de": "Oberflächendesign", "it": "Tema dell’interfaccia", "pt": "Tema da interface", "pl": "Motyw interfejsu", "tr": "Arayüz teması", "ar": "سمة الواجهة"},
     "accent_color_label": {"en": "Theme accent color", "uk": "Акцентний колір теми", "ja": "テーマのアクセントカラー"},
     "custom_color": {"en": "Custom color…", "uk": "Власний колір…", "ja": "カスタムカラー…"},
@@ -1127,6 +1227,73 @@ THEMES = {
         "accent": "#d64f83", "accent_hover": "#ed78a2",
     },
 }
+
+
+def _toggle_fullscreen(root: tk.Misc, _event: tk.Event | None = None) -> str:
+    root.attributes("-fullscreen", not bool(root.attributes("-fullscreen")))
+    return "break"
+
+
+def _enable_fullscreen(root: tk.Misc) -> None:
+    root.attributes("-fullscreen", True)
+    root.bind("<F11>", lambda event: _toggle_fullscreen(root, event), add="+")
+    root.bind("<Escape>", lambda event: _toggle_fullscreen(root, event), add="+")
+
+
+def _rounded_button_image(root: tk.Misc, color: str) -> tk.PhotoImage:
+    image = tk.PhotoImage(master=root, width=20, height=20)
+    radius = 6
+    for y in range(20):
+        distance = radius - y - 0.5 if y < radius else y - (20 - radius) + 0.5
+        inset = math.ceil(radius - math.sqrt(radius ** 2 - distance ** 2)) if y < radius or y >= 20 - radius else 0
+        if inset < 10:
+            image.put(color, to=(inset, y, 20 - inset, y + 1))
+    return image
+
+
+def _round_button_corners(style: ttk.Style, owner: object, root: tk.Misc) -> None:
+    button_layout = [
+        ("Button.border", {
+            "sticky": "nswe",
+            "children": [
+                ("Button.focus", {
+                    "sticky": "nswe",
+                    "children": [
+                        ("Button.padding", {
+                            "sticky": "nswe",
+                            "children": [("Button.label", {"sticky": "nswe"})],
+                        }),
+                    ],
+                }),
+            ],
+        }),
+    ]
+    palettes = {
+        "Accent.TButton": (COLORS["accent"], COLORS["accent_hover"], COLORS["border"]),
+        "Quiet.TButton": (COLORS["panel_light"], COLORS["border"], COLORS["panel"]),
+        "Launch.TButton": (COLORS["panel_light"], COLORS["border"], COLORS["panel"]),
+        "Section.TButton": (COLORS["panel"], COLORS["panel_light"], COLORS["panel"]),
+    }
+    images: list[tk.PhotoImage] = []
+    for style_name, (normal_color, active_color, disabled_color) in palettes.items():
+        normal = _rounded_button_image(root, normal_color)
+        active = _rounded_button_image(root, active_color)
+        disabled = _rounded_button_image(root, disabled_color)
+        images.extend((normal, active, disabled))
+        element_name = f"{style_name.replace('.', '_')}.rounded"
+        style.element_create(
+            element_name, "image", normal,
+            ("active", active), ("pressed", active), ("disabled", disabled),
+            border=(6, 6), sticky="nsew",
+        )
+        layout = [
+            (element_name, {
+                **button_layout[0][1],
+                "children": button_layout[0][1]["children"],
+            }),
+        ]
+        style.layout(style_name, layout)
+    setattr(owner, "_rounded_button_images", images)
 
 
 class RecentCommandMixin:
@@ -1415,6 +1582,7 @@ class JarvisApp(RecentCommandMixin):
             troughcolor=COLORS["panel"], bordercolor=COLORS["panel"],
             arrowcolor=COLORS["muted"],
         )
+        _round_button_corners(style, self, self.root)
         style.configure(
             "Monitor.Horizontal.TProgressbar", troughcolor=COLORS["border"],
             background=COLORS["accent"], bordercolor=COLORS["panel_light"],
@@ -2361,6 +2529,15 @@ class LocalJarvisApp(RecentCommandMixin):
         self.root = root
         self.online = online
         self.preferences = preferences.load()
+        if not self.preferences["profile_created_at"]:
+            self.preferences["profile_created_at"] = datetime.now().date().isoformat()
+            try:
+                preferences.save(self.preferences)
+            except OSError as exc:
+                log.error("Could not save profile creation date (%s)", type(exc).__name__)
+                messagebox.showerror(
+                    "Could not save profile date", str(exc), parent=root,
+                )
         self.theme_name = str(self.preferences["theme"])
         theme_colors = self.preferences.get("theme_colors", {})
         saved_theme_colors = theme_colors.get(self.theme_name, {}) if isinstance(theme_colors, dict) else {}
@@ -2678,6 +2855,7 @@ class LocalJarvisApp(RecentCommandMixin):
             font=("TkDefaultFont", font_size(9), "bold"),
         )
         style.map("Section.TButton", background=[("active", COLORS["panel_light"])])
+        _round_button_corners(style, self, self.root)
 
     @staticmethod
     def _local_ui(key: str, **values: object) -> str:
@@ -2709,6 +2887,11 @@ class LocalJarvisApp(RecentCommandMixin):
             self._collapsible_title("computer_info", self._computer_info_expanded),
         )
 
+    def _load_profile_avatar(self, path: str, size: int) -> tk.PhotoImage:
+        image = tk.PhotoImage(master=self.root, file=path)
+        factor = max(1, math.ceil(max(image.width(), image.height()) / size))
+        return image.subsample(factor, factor)
+
     def _build_local_interface(self) -> None:
         shell = ttk.Frame(self.root, padding=20)
         self._local_shell = shell
@@ -2730,7 +2913,7 @@ class LocalJarvisApp(RecentCommandMixin):
             orb.pack(side="left", padx=(0, 10))
         ttk.Label(header, text="B.U.T.L.E.R.", style="Title.TLabel").pack(side="left")
         ttk.Label(
-            header, text="  " + self._local_ui("assistant_title"), style="Muted.TLabel",
+            header, text="  GNU/Linux · Cybersecurity · Open Source", style="Muted.TLabel",
         ).pack(side="left", padx=(8, 0), pady=(5, 0))
         self._mode_badge = ttk.Label(
             header, text="", foreground=COLORS["accent"],
@@ -2758,6 +2941,22 @@ class LocalJarvisApp(RecentCommandMixin):
             role_area, textvariable=self._profile_description, style="Muted.TLabel",
             width=25, justify="left",
         ).pack(anchor="w", pady=(4, 0))
+        profile_image_path = str(self.preferences["profile_image"])
+        self._profile_avatar_photo = None
+        if profile_image_path:
+            try:
+                self._profile_avatar_photo = self._load_profile_avatar(profile_image_path, 36)
+            except (OSError, tk.TclError) as exc:
+                log.warning("Could not load saved profile image (%s)", type(exc).__name__)
+        self._profile_button = ttk.Button(
+            header,
+            text=self._local_ui("settings"),
+            style="Quiet.TButton",
+            command=self._open_settings,
+        )
+        self._profile_button.pack(side="right", padx=(12, 4))
+        selected_work_mode = tk.StringVar(value=self.session.work_mode)
+        self._profile_catalog_mode = selected_work_mode
 
         sidebar_frame = ttk.Frame(shell, style="Panel.TFrame")
         sidebar_frame.grid(row=1, column=0, sticky="nsw", padx=(0, 14))
@@ -3059,7 +3258,20 @@ class LocalJarvisApp(RecentCommandMixin):
             "user", foreground=COLORS["accent_hover"],
             font=("TkDefaultFont", max(9, round(10 * self._text_scale())), "bold"),
         )
-        self._local_chat.tag_configure("body", foreground=COLORS["text"])
+        self._local_chat.tag_configure(
+            "timestamp", foreground=COLORS["muted"],
+            font=("TkDefaultFont", max(8, round(8 * self._text_scale()))),
+        )
+        self._local_chat.tag_configure(
+            "assistant_body", foreground=COLORS["text"],
+            lmargin1=12, lmargin2=12, rmargin=24,
+            spacing1=4, spacing3=14,
+        )
+        self._local_chat.tag_configure(
+            "user_body", foreground=COLORS["text"],
+            lmargin1=24, lmargin2=24, rmargin=12,
+            spacing1=4, spacing3=14,
+        )
         if not self._visible_messages:
             self._append_local_message("assistant", self._local_ui("online_intro" if self.online else "offline_intro"))
             self._append_local_message("assistant", self._local_ui("online_help" if self.online else "offline_help"))
@@ -3070,27 +3282,73 @@ class LocalJarvisApp(RecentCommandMixin):
         composer = ttk.Frame(content, style="Panel.TFrame")
         composer.grid(row=4, column=0, sticky="ew", pady=(12, 0))
         composer.columnconfigure(0, weight=1)
-        ttk.Label(composer, text=self._local_ui("composer_hint"), style="Muted.TLabel").grid(
-            row=0, column=0, columnspan=2, sticky="w", pady=(0, 6),
+        compose_frame = tk.Frame(
+            composer, background=COLORS["panel_light"], borderwidth=0,
+            highlightbackground=COLORS["border"], highlightcolor=COLORS["accent"],
+            highlightthickness=1,
         )
-        self._local_message = tk.StringVar()
-        entry = ttk.Entry(composer, textvariable=self._local_message)
-        self._local_message_entry = entry
-        entry.grid(row=1, column=0, sticky="ew", padx=(0, 8))
-        entry.bind("<Return>", self._send_local_entry)
-        entry.bind("<Control-Return>", self._send_local_entry)
-        entry.bind("<Control-KP_Enter>", self._send_local_entry)
-        self._bind_command_entry_history(entry, self._local_message)
+        compose_frame.grid(row=0, column=0, sticky="ew")
+        compose_frame.columnconfigure(0, weight=1)
+        self._local_message_entry = tk.Text(
+            compose_frame, height=2, wrap="word", undo=True,
+            background=COLORS["panel_light"], foreground=COLORS["text"],
+            insertbackground=COLORS["text"], relief="flat", borderwidth=0,
+            highlightthickness=0, padx=10, pady=8,
+            font=("TkDefaultFont", max(9, round(10 * self._text_scale()))),
+        )
+        self._local_message_entry.grid(
+            row=0, column=0, columnspan=2, sticky="ew", padx=(1, 0), pady=(1, 0),
+        )
+        self._composer_placeholder = tk.Label(
+            compose_frame, text=self._local_ui("composer_placeholder"),
+            background=COLORS["panel_light"], foreground=COLORS["muted"],
+            font=("TkDefaultFont", max(9, round(10 * self._text_scale()))),
+            anchor="nw", cursor="xterm",
+        )
+        self._composer_placeholder.place(x=11, y=9)
+        self._composer_placeholder.bind(
+            "<Button-1>", lambda _event: self._local_message_entry.focus_set(),
+        )
+        self._local_message_entry.bind("<KeyRelease>", self._update_composer_placeholder, add="+")
+        self._local_message_entry.bind("<FocusIn>", self._update_composer_placeholder, add="+")
+        self._local_message_entry.bind("<FocusOut>", self._update_composer_placeholder, add="+")
+        compose_scroll = ttk.Scrollbar(
+            compose_frame, orient="vertical", command=self._local_message_entry.yview,
+        )
+        self._local_message_entry.configure(yscrollcommand=compose_scroll.set)
+        compose_scroll.grid(row=0, column=2, sticky="ns", pady=(1, 0))
+        self._local_message_entry.bind("<Control-Return>", self._send_local_entry)
+        self._local_message_entry.bind("<Control-KP_Enter>", self._send_local_entry)
+        self._local_message_entry.bind("<KeyPress-Up>", self._navigate_local_history)
+        self._local_message_entry.bind("<KeyPress-Down>", self._navigate_local_history)
+        compose_actions = tk.Frame(
+            compose_frame, background=COLORS["panel_light"], borderwidth=0,
+        )
+        compose_actions.grid(
+            row=1, column=0, columnspan=3, sticky="ew", padx=7, pady=(2, 6),
+        )
+        compose_actions.columnconfigure(1, weight=1)
+        self._local_file_button = ttk.Button(
+            compose_actions, text="+", width=3, style="Quiet.TButton",
+            command=self._open_file,
+        )
+        self._local_file_button.grid(row=0, column=0, sticky="w")
+        self._analyze_button = ttk.Button(
+            compose_actions, text=self._local_ui("analyze_chat"), style="Quiet.TButton",
+            command=self._analyze_composer,
+        )
+        self._analyze_button.grid(row=0, column=2, sticky="e", padx=(0, 8))
         self._local_voice_button = ttk.Button(
-            composer, text=self._local_ui("voice"), style="Quiet.TButton",
+            compose_actions, text=f"🎙 {self._local_ui('voice')}", style="Quiet.TButton",
             command=self._listen_local,
         )
-        self._local_voice_button.grid(row=1, column=1, padx=(0, 8))
+        self._local_voice_button.grid(row=0, column=3, sticky="e", padx=(0, 8))
         self._local_send_button = ttk.Button(
-            composer, text=self._local_ui("send"), style="Accent.TButton", command=self._send_local,
+            compose_actions, text=self._local_ui("send"), style="Accent.TButton", command=self._send_local,
         )
-        self._local_send_button.grid(row=1, column=2)
-        entry.focus_set()
+        self._local_send_button.grid(row=0, column=4, sticky="e")
+        self._local_message_entry.focus_set()
+        self._update_composer_placeholder()
 
         self._local_status = tk.StringVar(value=self._local_ui("ready_online" if self.online else "ready_offline"))
         footer = ttk.Frame(content, style="Panel.TFrame")
@@ -3187,25 +3445,153 @@ class LocalJarvisApp(RecentCommandMixin):
         window = tk.Toplevel(self.root)
         window.title("B.U.T.L.E.R. — " + self._local_ui("settings"))
         window.transient(self.root)
-        window.geometry("620x510")
-        window.minsize(560, 450)
+        scale = max(1.0, self._text_scale())
+        width = min(round(620 * scale), max(1, window.winfo_screenwidth() - 40))
+        height = min(round(660 * scale), max(1, window.winfo_screenheight() - 80))
+        window.geometry(f"{width}x{height}")
+        window.minsize(min(560, width), min(500, height))
         window.configure(bg=COLORS["background"])
-        panel = ttk.Frame(window, style="Panel.TFrame", padding=16)
+        panel = ttk.Frame(window, style="Panel.TFrame", padding=12)
         panel.pack(fill="both", expand=True, padx=12, pady=12)
-        ttk.Label(panel, text=self._local_ui("settings"), style="Title.TLabel").pack(anchor="w", pady=(0, 12))
+        panel.rowconfigure(0, weight=1)
+        panel.columnconfigure(0, weight=1)
+        settings_canvas = tk.Canvas(
+            panel, background=COLORS["panel"], highlightthickness=0, borderwidth=0,
+        )
+        settings_scrollbar = ttk.Scrollbar(
+            panel, orient="vertical", command=settings_canvas.yview,
+        )
+        settings_canvas.configure(yscrollcommand=settings_scrollbar.set)
+        settings_canvas.grid(row=0, column=0, sticky="nsew")
+        settings_scrollbar.grid(row=0, column=1, sticky="ns")
+        settings_content = ttk.Frame(settings_canvas, style="Panel.TFrame", padding=8)
+        settings_content_window = settings_canvas.create_window(
+            (0, 0), window=settings_content, anchor="nw",
+        )
+
+        def update_settings_scroll_region(_event: tk.Event | None = None) -> None:
+            settings_canvas.configure(scrollregion=settings_canvas.bbox("all"))
+
+        def fit_settings_content_width(event: tk.Event) -> None:
+            settings_canvas.itemconfigure(settings_content_window, width=event.width)
+
+        settings_content.bind("<Configure>", update_settings_scroll_region)
+        settings_canvas.bind("<Configure>", fit_settings_content_width)
+        content_panel = settings_content
+        ttk.Label(content_panel, text=self._local_ui("settings"), style="Title.TLabel").pack(anchor="w", pady=(0, 12))
+
+        profile_name = tk.StringVar(value=str(self.preferences["profile_name"]))
+        profile_nickname = tk.StringVar(value=str(self.preferences["profile_nickname"]))
+        profile_about = tk.StringVar(value=str(self.preferences["profile_about"]))
+        profile_image = tk.StringVar(value=str(self.preferences["profile_image"]))
+        profile_language = tk.StringVar(
+            value=LANGUAGE_NAMES.get(str(self.preferences["language"]), "English"),
+        )
+        profile_created_at = tk.StringVar(value=str(self.preferences["profile_created_at"]))
+        profile_frame = ttk.Frame(content_panel, style="Panel.TFrame")
+        profile_frame.pack(fill="x", pady=(0, 8))
+        ttk.Label(
+            profile_frame, text=self._local_ui("profile"), style="Panel.TLabel",
+            font=("TkDefaultFont", 10, "bold"),
+        ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 4))
+        profile_photo_preview = ttk.Label(
+            profile_frame, text=self._local_ui("profile_photo_empty"),
+            style="Muted.TLabel", anchor="center", width=12,
+        )
+        profile_photo_preview.grid(row=1, column=0, rowspan=3, sticky="nw", padx=(0, 10))
+        profile_fields = ttk.Frame(profile_frame, style="Panel.TFrame")
+        profile_fields.grid(row=1, column=1, sticky="nsew")
+        profile_frame.columnconfigure(1, weight=1)
+        ttk.Label(
+            profile_fields, text=self._local_ui("profile_name"), style="Muted.TLabel",
+        ).pack(anchor="w")
+        ttk.Entry(profile_fields, textvariable=profile_name).pack(fill="x", pady=(2, 5))
+        ttk.Label(
+            profile_fields, text=self._local_ui("profile_nickname"), style="Muted.TLabel",
+        ).pack(anchor="w")
+        ttk.Entry(profile_fields, textvariable=profile_nickname).pack(fill="x", pady=(2, 5))
+        ttk.Label(
+            profile_fields, text=self._local_ui("profile_language"), style="Muted.TLabel",
+        ).pack(anchor="w")
+        ttk.Combobox(
+            profile_fields, textvariable=profile_language,
+            values=tuple(LANGUAGE_NAMES.values()), state="readonly",
+        ).pack(fill="x", pady=(2, 5))
+        ttk.Label(
+            profile_fields, text=self._local_ui("profile_about"), style="Muted.TLabel",
+        ).pack(anchor="w")
+        ttk.Entry(profile_fields, textvariable=profile_about).pack(fill="x", pady=(2, 5))
+        profile_photo_buttons = ttk.Frame(profile_fields, style="Panel.TFrame")
+        profile_photo_buttons.pack(fill="x")
+
+        def set_profile_photo(path: str) -> None:
+            if not path:
+                self._profile_settings_photo = None
+                profile_photo_preview.configure(
+                    image="", text=self._local_ui("profile_photo_empty"),
+                )
+                profile_image.set("")
+                return
+            try:
+                photo = self._load_profile_avatar(path, 64)
+            except (OSError, tk.TclError):
+                messagebox.showerror(
+                    self._local_ui("profile"), self._local_ui("profile_photo_invalid"),
+                    parent=window,
+                )
+                return
+            self._profile_settings_photo = photo
+            profile_photo_preview.configure(image=photo, text="")
+            profile_image.set(path)
+
+        def choose_profile_photo() -> None:
+            selected = filedialog.askopenfilename(
+                parent=window,
+                title=self._local_ui("profile_photo"),
+                filetypes=(("PNG and GIF images", ("*.png", "*.gif")),),
+            )
+            if selected:
+                set_profile_photo(str(Path(selected).expanduser().resolve()))
+
+        ttk.Button(
+            profile_photo_buttons, text=self._local_ui("profile_photo"),
+            style="Quiet.TButton", command=choose_profile_photo,
+        ).pack(side="left")
+        ttk.Button(
+            profile_photo_buttons, text=self._local_ui("profile_photo_remove"),
+            style="Quiet.TButton", command=lambda: set_profile_photo(""),
+        ).pack(side="left", padx=(6, 0))
+        ttk.Label(
+            profile_frame, text=self._local_ui("profile_local_note"),
+            style="Muted.TLabel",
+        ).grid(row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Label(
+            profile_frame,
+            text=f"{self._local_ui('profile_created')}: {profile_created_at.get()}",
+            style="Muted.TLabel",
+        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=(2, 0))
+        saved_profile_image = str(self.preferences["profile_image"])
+        if saved_profile_image:
+            try:
+                self._profile_settings_photo = self._load_profile_avatar(saved_profile_image, 64)
+                profile_photo_preview.configure(image=self._profile_settings_photo, text="")
+            except (OSError, tk.TclError) as exc:
+                log.warning("Could not load saved profile image (%s)", type(exc).__name__)
+                self._profile_settings_photo = None
+
         ai_key_status = tk.StringVar(value=self._local_ui(
             "ai_key_status_saved" if self._ai_key_is_configured() else "ai_key_status_missing",
         ))
-        ttk.Label(panel, textvariable=ai_key_status, style="Muted.TLabel").pack(anchor="w", pady=(0, 8))
+        ttk.Label(content_panel, textvariable=ai_key_status, style="Muted.TLabel").pack(anchor="w", pady=(0, 8))
         ttk.Button(
-            panel, text=self._local_ui("ai_key_setup"), style="Quiet.TButton",
+            content_panel, text=self._local_ui("ai_key_setup"), style="Quiet.TButton",
             command=lambda: self._open_ai_key_setup(
                 status_changed=lambda: ai_key_status.set(self._local_ui(
                     "ai_key_status_saved" if self._ai_key_is_configured() else "ai_key_status_missing",
                 )),
             ),
         ).pack(anchor="w", pady=(0, 10))
-        tabs = ttk.Notebook(panel)
+        tabs = ttk.Notebook(content_panel)
         tabs.pack(fill="both", expand=True)
 
         general, general_scroll = self._scrollable_settings_tab(
@@ -3231,7 +3617,7 @@ class LocalJarvisApp(RecentCommandMixin):
         )
         settings_scrolls = (
             general_scroll, voice_scroll, network_scroll, permissions_scroll, security_scroll,
-            feedback_scroll, license_scroll,
+            feedback_scroll, license_scroll, settings_canvas,
         )
 
         def scroll_settings(event: tk.Event) -> str | None:
@@ -3265,6 +3651,10 @@ class LocalJarvisApp(RecentCommandMixin):
 
         color_choices = ("background", "panel", "panel_light", "border", "text", "muted", "accent")
         self._setting_vars: dict[str, tk.Variable] = {
+            "profile_name": profile_name,
+            "profile_nickname": profile_nickname,
+            "profile_about": profile_about,
+            "profile_image": profile_image,
             "theme": tk.StringVar(value=self.theme_name),
             "color_target": tk.StringVar(value=self._local_ui("color_accent")),
             "text_size": tk.StringVar(value=self._local_ui(
@@ -3273,7 +3663,15 @@ class LocalJarvisApp(RecentCommandMixin):
             "work_mode": tk.StringVar(
                 value=display_work_mode(str(self.preferences["work_mode"]), get_lang()),
             ),
-            "language": tk.StringVar(value=LANGUAGE_NAMES.get(str(self.preferences["language"]), "English")),
+            "personality": tk.StringVar(value=self._local_ui(
+                "personality_" + {
+                    "Gentleman": "gentleman",
+                    "Analyst": "analyst",
+                    "Witty Butler": "witty",
+                    "Executive": "executive",
+                }.get(str(self.preferences.get("personality", "Gentleman")), "gentleman"),
+            )),
+            "language": profile_language,
             "browser": tk.StringVar(value=str(self.preferences["browser"])),
             "tor_search": tk.BooleanVar(value=bool(self.preferences["tor_search"])),
             "system_monitor": tk.BooleanVar(value=self._monitor_allowed),
@@ -3480,7 +3878,6 @@ class LocalJarvisApp(RecentCommandMixin):
             custom_color_row, text=self._local_ui("custom_color"), style="Quiet.TButton",
             command=choose_custom_color,
         ).pack(side="left")
-        self._setting_picker(general, self._local_ui("assistant_language_label"), self._setting_vars["language"], tuple(LANGUAGE_NAMES.values()))
         self._setting_picker(general, self._local_ui("browser_label"), self._setting_vars["browser"],
                              ("System default", "Firefox", "Chrome", "Tor Browser"))
         profile_picker = self._setting_picker(
@@ -3503,6 +3900,15 @@ class LocalJarvisApp(RecentCommandMixin):
             profile_preview.set(PROFILE_DESCRIPTIONS.get(mode, PROFILE_DESCRIPTIONS["General"]))
 
         profile_picker.bind("<<ComboboxSelected>>", update_profile_preview)
+        personality_keys = ("gentleman", "analyst", "witty", "executive")
+        self._setting_picker(
+            general, self._local_ui("personality_label"), self._setting_vars["personality"],
+            tuple(self._local_ui("personality_" + key) for key in personality_keys),
+        )
+        ttk.Label(
+            general, text=self._local_ui("personality_hint"), style="Muted.TLabel",
+            wraplength=500, justify="left",
+        ).pack(anchor="w", pady=(0, 12))
         self._setting_picker(
             general, self._local_ui("display_size"), self._setting_vars["text_size"],
             tuple(self._local_ui("size_" + size) for size in ("compact", "comfortable", "large")),
@@ -3738,14 +4144,160 @@ class LocalJarvisApp(RecentCommandMixin):
         ttk.Label(security, text="Checks inspect local settings only; they do not scan networks or change system configuration.",
                   style="Muted.TLabel", wraplength=500).pack(anchor="w", pady=(8, 0))
 
-        ttk.Label(feedback, text="Feedback stays on this device and is not sent automatically.",
-                  style="Panel.TLabel", wraplength=500).pack(anchor="w", pady=(0, 8))
-        feedback_box = tk.Text(feedback, height=9, wrap="word", relief="flat",
-                               background=COLORS["panel_light"], foreground=COLORS["text"],
-                               insertbackground=COLORS["text"], padx=8, pady=8)
+        ttk.Label(
+            feedback, text=self._local_ui("feedback_local_note"),
+            style="Panel.TLabel", wraplength=500,
+        ).pack(anchor="w", pady=(0, 10))
+        category_row = ttk.Frame(feedback, style="Panel.TFrame")
+        category_row.pack(fill="x", pady=(0, 8))
+        ttk.Label(
+            category_row, text=self._local_ui("feedback_category"), style="Muted.TLabel",
+        ).pack(side="left", padx=(0, 8))
+        feedback_categories = (
+            self._local_ui("feedback_general"),
+            self._local_ui("feedback_bug"),
+            self._local_ui("feedback_idea"),
+        )
+        feedback_bug_label = feedback_categories[1]
+        feedback_category = tk.StringVar(value=feedback_categories[0])
+        ttk.Combobox(
+            category_row, textvariable=feedback_category, values=feedback_categories,
+            state="readonly", width=24,
+        ).pack(side="left")
+        bug_fields = ttk.Frame(feedback, style="Panel.TFrame")
+        priority_row = ttk.Frame(bug_fields, style="Panel.TFrame")
+        priority_row.pack(fill="x", pady=(0, 6))
+        ttk.Label(
+            priority_row, text=self._local_ui("feedback_priority"), style="Muted.TLabel",
+        ).pack(side="left", padx=(0, 8))
+        priority_choices = (
+            self._local_ui("feedback_low"),
+            self._local_ui("feedback_normal"),
+            self._local_ui("feedback_high"),
+        )
+        feedback_priority = tk.StringVar(value=priority_choices[1])
+        ttk.Combobox(
+            priority_row, textvariable=feedback_priority, values=priority_choices,
+            state="readonly", width=16,
+        ).pack(side="left")
+        ttk.Label(
+            bug_fields, text=self._local_ui("feedback_steps"), style="Muted.TLabel",
+        ).pack(anchor="w", pady=(0, 4))
+        feedback_steps = tk.Text(
+            bug_fields, height=3, wrap="word", relief="flat", undo=True,
+            background=COLORS["panel_light"], foreground=COLORS["text"],
+            insertbackground=COLORS["text"], padx=8, pady=8,
+        )
+        feedback_steps.pack(fill="x", pady=(0, 6))
+        screenshot_row = ttk.Frame(bug_fields, style="Panel.TFrame")
+        screenshot_row.pack(fill="x", pady=(0, 6))
+        screenshot_path = tk.StringVar()
+        screenshot_preview = ttk.Label(
+            screenshot_row, text="", style="Muted.TLabel", anchor="center",
+        )
+        screenshot_preview.pack(side="right", padx=(8, 0))
+        screenshot_label = ttk.Label(
+            screenshot_row, text="", style="Muted.TLabel",
+        )
+        screenshot_label.pack(side="left", padx=(8, 0))
+
+        def choose_feedback_screenshot() -> None:
+            selected = filedialog.askopenfilename(
+                parent=window,
+                filetypes=[(
+                    self._local_ui("feedback_screenshot_types"), "*.png *.gif",
+                )],
+            )
+            if not selected:
+                return
+            try:
+                photo = self._load_profile_avatar(selected, 72)
+            except (OSError, tk.TclError):
+                messagebox.showerror(
+                    self._local_ui("feedback_tab"),
+                    self._local_ui("profile_photo_invalid"), parent=window,
+                )
+                return
+            screenshot_path.set(selected)
+            screenshot_preview.configure(image=photo, text="")
+            screenshot_preview.image = photo
+            screenshot_label.configure(text=Path(selected).name)
+
+        def remove_feedback_screenshot() -> None:
+            screenshot_path.set("")
+            screenshot_preview.configure(image="", text="")
+            screenshot_preview.image = None
+            screenshot_label.configure(text="")
+
+        ttk.Button(
+            screenshot_row, text=self._local_ui("feedback_attach_screenshot"),
+            style="Quiet.TButton", command=choose_feedback_screenshot,
+        ).pack(side="left")
+        ttk.Button(
+            screenshot_row, text=self._local_ui("feedback_remove_screenshot"),
+            style="Quiet.TButton", command=remove_feedback_screenshot,
+        ).pack(side="left", padx=(6, 0))
+        include_system_info = tk.BooleanVar(value=True)
+        ttk.Checkbutton(
+            feedback, text=self._local_ui("feedback_include_system"),
+            variable=include_system_info,
+        ).pack(anchor="w", pady=(6, 0))
+        ttk.Label(
+            feedback, text=self._local_ui("feedback_system_privacy"),
+            style="Muted.TLabel", wraplength=500,
+        ).pack(anchor="w", pady=(0, 8))
+
+        def update_feedback_category(*_args: object) -> None:
+            if feedback_category.get() == feedback_bug_label:
+                bug_fields.pack(fill="x", after=category_row, pady=(0, 8))
+            else:
+                bug_fields.pack_forget()
+
+        feedback_category.trace_add("write", update_feedback_category)
+        ttk.Label(
+            feedback, text=self._local_ui("feedback_prompt"), style="Muted.TLabel",
+        ).pack(anchor="w", pady=(0, 4))
+        feedback_box = tk.Text(
+            feedback, height=12, wrap="word", relief="flat", undo=True,
+            background=COLORS["panel_light"], foreground=COLORS["text"],
+            insertbackground=COLORS["text"], padx=10, pady=10,
+        )
         feedback_box.pack(fill="both", expand=True)
-        ttk.Button(feedback, text="Save feedback locally", style="Quiet.TButton",
-                   command=lambda: self._save_feedback(feedback_box)).pack(anchor="e", pady=(8, 0))
+        feedback_footer = ttk.Frame(feedback, style="Panel.TFrame")
+        feedback_footer.pack(fill="x", pady=(6, 0))
+        feedback_count = tk.StringVar()
+        feedback_status = tk.StringVar()
+        ttk.Label(
+            feedback_footer, textvariable=feedback_count, style="Muted.TLabel",
+        ).pack(side="left")
+        ttk.Label(
+            feedback_footer, textvariable=feedback_status, style="Muted.TLabel",
+        ).pack(side="left", padx=(12, 0))
+
+        def update_feedback_count(_event: tk.Event | None = None) -> None:
+            feedback_count.set(self._local_ui(
+                "feedback_character_count",
+                count=len(feedback_box.get("1.0", "end-1c")),
+            ))
+            feedback_box.edit_modified(False)
+
+        feedback_box.bind("<<Modified>>", update_feedback_count)
+        feedback_box.edit_modified(False)
+        update_feedback_count()
+        ttk.Button(
+            feedback, text=self._local_ui("save_feedback"), style="Accent.TButton",
+            command=lambda: self._save_feedback(
+                feedback_box, feedback_category.get(), feedback_status,
+                priority=feedback_priority.get(),
+                steps=feedback_steps.get("1.0", "end-1c"),
+                attachment=screenshot_path.get(),
+                include_system_info=include_system_info.get(),
+            ),
+        ).pack(anchor="e", pady=(8, 0))
+        ttk.Button(
+            feedback, text=self._local_ui("feedback_history"), style="Quiet.TButton",
+            command=lambda: self._open_feedback_history(window),
+        ).pack(anchor="e", pady=(4, 0))
 
         ttk.Label(licensing, text="B.U.T.L.E.R. Vanilla Edition 1.00",
                   style="Panel.TLabel", font=("TkDefaultFont", 12, "bold")).pack(anchor="w")
@@ -3767,8 +4319,7 @@ class LocalJarvisApp(RecentCommandMixin):
         license_view.insert("1.0", license_text)
         license_view.configure(state="disabled")
 
-        for page in tabs.winfo_children():
-            tag_scroll_widgets(page)
+        tag_scroll_widgets(content_panel)
         for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             window.bind_class(scroll_bind_tag, sequence, scroll_settings, add="+")
 
@@ -3780,7 +4331,7 @@ class LocalJarvisApp(RecentCommandMixin):
         window.bind("<Destroy>", clear_scroll_bindings, add="+")
 
         buttons = ttk.Frame(panel, style="Panel.TFrame")
-        buttons.pack(fill="x", pady=(12, 0))
+        buttons.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(12, 0))
         ttk.Button(buttons, text=self._local_ui("close"), style="Quiet.TButton", command=window.destroy).pack(side="right")
         ttk.Button(buttons, text=self._local_ui("apply_settings"), style="Accent.TButton",
                    command=lambda: self._apply_settings(window)).pack(side="right", padx=(0, 8))
@@ -3795,6 +4346,37 @@ class LocalJarvisApp(RecentCommandMixin):
 
     def _apply_settings(self, window: tk.Toplevel) -> None:
         values = self._setting_vars
+        profile_name = str(values["profile_name"].get()).strip()
+        profile_nickname = str(values["profile_nickname"].get()).strip().lstrip("@")
+        profile_about = str(values["profile_about"].get()).strip()
+        profile_image = str(values["profile_image"].get()).strip()
+        if not profile_name or len(profile_name) > 60:
+            messagebox.showerror(
+                self._local_ui("profile"), self._local_ui("profile_name_required"),
+                parent=window,
+            )
+            return
+        if len(profile_nickname) > 30:
+            messagebox.showerror(
+                self._local_ui("profile"), self._local_ui("profile_nickname_invalid"),
+                parent=window,
+            )
+            return
+        if len(profile_about) > 160:
+            messagebox.showerror(
+                self._local_ui("profile"), self._local_ui("profile_about_invalid"),
+                parent=window,
+            )
+            return
+        if profile_image:
+            try:
+                self._load_profile_avatar(profile_image, 64)
+            except (OSError, tk.TclError):
+                messagebox.showerror(
+                    self._local_ui("profile"), self._local_ui("profile_photo_invalid"),
+                    parent=window,
+                )
+                return
         speech_enabled = bool(values["speech_enabled"].get())
         speech_provider = self._voice_provider_choices.get(
             str(values["speech_provider"].get()), "system",
@@ -3833,6 +4415,13 @@ class LocalJarvisApp(RecentCommandMixin):
         display_size = str(values["text_size"].get())
         text_size = next((size for size in ("compact", "comfortable", "large")
                           if self._local_ui("size_" + size) == display_size), "comfortable")
+        personality_keys = {
+            self._local_ui("personality_gentleman"): "Gentleman",
+            self._local_ui("personality_analyst"): "Analyst",
+            self._local_ui("personality_witty"): "Witty Butler",
+            self._local_ui("personality_executive"): "Executive",
+        }
+        personality = personality_keys.get(str(values["personality"].get()), "Gentleman")
         theme_name = str(values["theme"].get())
         theme_colors = copy.deepcopy(getattr(self, "_pending_theme_color_edits", self.preferences.get("theme_colors", {})))
         if not isinstance(theme_colors, dict):
@@ -3841,11 +4430,16 @@ class LocalJarvisApp(RecentCommandMixin):
         selected_theme_colors.setdefault("accent", THEMES.get(theme_name, THEMES["Dark"])["accent"])
         accent_color = selected_theme_colors["accent"]
         self.preferences.update({
+            "profile_name": profile_name,
+            "profile_nickname": profile_nickname,
+            "profile_about": profile_about,
+            "profile_image": profile_image,
             "theme": theme_name,
             "theme_colors": theme_colors,
             "accent_color": str(accent_color),
             "text_size": text_size,
             "work_mode": parse_work_mode(str(values["work_mode"].get()), get_lang()),
+            "personality": personality,
             "include_memory_online": bool(values["include_memory_online"].get()),
             "include_knowledge_online": bool(values["include_knowledge_online"].get()),
             "language": language_code,
@@ -3868,6 +4462,7 @@ class LocalJarvisApp(RecentCommandMixin):
             messagebox.showerror("Could not save settings", str(exc), parent=window)
             return
         set_lang(language_code)
+        self.session.user.name = profile_name
         self.session.user.lang = language_code
         previous_speaker = self.session.speaker
         self.session.speaker = Speaker(
@@ -4124,7 +4719,17 @@ class LocalJarvisApp(RecentCommandMixin):
             actions, text="Close", style="Quiet.TButton", command=window.destroy,
         ).pack(side="right")
 
-    def _save_feedback(self, feedback_box: tk.Text) -> None:
+    def _save_feedback(
+        self,
+        feedback_box: tk.Text,
+        category: str = "General",
+        status: tk.StringVar | None = None,
+        *,
+        priority: str = "",
+        steps: str = "",
+        attachment: str = "",
+        include_system_info: bool = False,
+    ) -> None:
         body = feedback_box.get("1.0", "end").strip()
         if not body:
             messagebox.showinfo("Feedback", "Enter feedback first.", parent=self.root)
@@ -4132,17 +4737,401 @@ class LocalJarvisApp(RecentCommandMixin):
         if len(body) > 5000:
             messagebox.showwarning("Feedback", "Feedback is limited to 5,000 characters.", parent=self.root)
             return
-        feedback_file = config.DATA_DIR / "feedback.txt"
+        is_bug = category in {self._local_ui("feedback_bug"), "Bug report"}
+        steps = " · ".join(line.strip() for line in steps.splitlines() if line.strip()) if is_bug else ""
+        if len(steps) > 2000:
+            messagebox.showwarning(
+                self._local_ui("feedback_tab"),
+                self._local_ui("feedback_steps_limit"), parent=self.root,
+            )
+            return
+        feedback_attachment = ""
+        copied_attachment: Path | None = None
         try:
-            feedback_file.parent.mkdir(parents=True, exist_ok=True)
-            with feedback_file.open("a", encoding="utf-8") as stream:
-                stream.write(f"[{datetime.now().isoformat(timespec='seconds')}]\n{body}\n\n")
-            os.chmod(feedback_file, 0o600)
+            if is_bug and attachment:
+                source = Path(attachment)
+                if source.suffix.lower() not in {".png", ".gif"} or not source.is_file():
+                    raise OSError("The selected screenshot is no longer available.")
+                attachment_dir = config.DATA_DIR / "feedback_attachments"
+                attachment_dir.mkdir(parents=True, exist_ok=True)
+                resolved_data_dir = config.DATA_DIR.resolve()
+                resolved_attachment_dir = attachment_dir.resolve()
+                try:
+                    resolved_attachment_dir.relative_to(resolved_data_dir)
+                except ValueError as exc:
+                    raise OSError(
+                        "Feedback attachment folder must stay inside the app data folder.",
+                    ) from exc
+                copied_attachment = resolved_attachment_dir / f"{uuid.uuid4().hex}{source.suffix.lower()}"
+                shutil.copyfile(source, copied_attachment)
+                os.chmod(copied_attachment, 0o600)
+                feedback_attachment = copied_attachment.relative_to(config.DATA_DIR).as_posix()
+            system_info = ""
+            if include_system_info:
+                system_info = (
+                    f"B.U.T.L.E.R. {DISPLAY_VERSION}; {platform.system()} "
+                    f"{platform.release()}; Python {platform.python_version()}"
+                )
+            feedback_file = config.DATA_DIR / "feedback.txt"
+            entries = self._read_feedback_entries()
+            entries.append({
+                "timestamp": datetime.now().isoformat(timespec="seconds"),
+                "category": category,
+                "priority": priority if is_bug else "",
+                "steps": steps,
+                "system_info": system_info,
+                "attachment": feedback_attachment,
+                "body": body,
+            })
+            self._write_feedback_entries(entries)
         except OSError as exc:
+            if copied_attachment is not None:
+                try:
+                    copied_attachment.unlink(missing_ok=True)
+                except OSError:
+                    log.warning("Could not remove incomplete feedback attachment")
             messagebox.showerror("Could not save feedback", str(exc), parent=self.root)
             return
         feedback_box.delete("1.0", "end")
-        messagebox.showinfo("Feedback saved", f"Saved locally to {feedback_file}.", parent=self.root)
+        if status is not None:
+            status.set(self._local_ui("feedback_saved_inline"))
+        else:
+            messagebox.showinfo("Feedback saved", f"Saved locally to {feedback_file}.", parent=self.root)
+
+    @staticmethod
+    def _read_feedback_entries() -> list[dict[str, str]]:
+        feedback_file = config.DATA_DIR / "feedback.txt"
+        try:
+            content = feedback_file.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return []
+        lines = content.splitlines()
+        starts: list[tuple[int, str, str]] = []
+        for index, line in enumerate(lines):
+            if not line.startswith("[") or "]" not in line:
+                continue
+            close = line.find("]")
+            timestamp = line[1:close]
+            try:
+                datetime.fromisoformat(timestamp)
+            except ValueError:
+                continue
+            starts.append((index, timestamp, line[close + 1:].strip()))
+        if not starts:
+            return [{
+                "timestamp": "",
+                "category": "General",
+                "priority": "",
+                "steps": "",
+                "system_info": "",
+                "attachment": "",
+                "body": content.strip(),
+            }] if content.strip() else []
+
+        entries: list[dict[str, str]] = []
+        for number, (start, timestamp, legacy_category) in enumerate(starts):
+            end = starts[number + 1][0] if number + 1 < len(starts) else len(lines)
+            record_lines = lines[start + 1:end]
+            entry = {
+                "timestamp": timestamp,
+                "category": legacy_category or "General",
+                "priority": "",
+                "steps": "",
+                "system_info": "",
+                "attachment": "",
+                "body": "",
+            }
+            message_index = next(
+                (index for index, line in enumerate(record_lines) if line == "Message:"),
+                None,
+            )
+            metadata_lines = record_lines if message_index is None else record_lines[:message_index]
+            for line in metadata_lines:
+                key, separator, value = line.partition(":")
+                if not separator:
+                    continue
+                normalized_key = key.strip().lower()
+                if normalized_key == "category":
+                    entry["category"] = value.strip()
+                elif normalized_key == "priority":
+                    entry["priority"] = value.strip()
+                elif normalized_key == "steps to reproduce":
+                    entry["steps"] = value.strip()
+                elif normalized_key == "system info":
+                    entry["system_info"] = value.strip()
+                elif normalized_key == "screenshot":
+                    entry["attachment"] = value.strip()
+            if message_index is None:
+                entry["body"] = "\n".join(record_lines).strip()
+            else:
+                entry["body"] = "\n".join(record_lines[message_index + 1:]).strip()
+                entry["body"] = "\n".join(
+                    line[1:] if line.startswith("\\[") else line
+                    for line in entry["body"].splitlines()
+                )
+            entries.append(entry)
+        return entries
+
+    @staticmethod
+    def _serialize_feedback_entry(entry: dict[str, str]) -> str:
+        body = "\n".join(
+            "\\" + line if line.startswith("[") else line
+            for line in entry.get("body", "").splitlines()
+        )
+        return (
+            f"[{entry.get('timestamp', '')}]\n"
+            f"Category: {entry.get('category', 'General')}\n"
+            f"Priority: {entry.get('priority', '')}\n"
+            f"System info: {entry.get('system_info', '')}\n"
+            f"Steps to reproduce: {entry.get('steps', '')}\n"
+            f"Screenshot: {entry.get('attachment', '')}\n"
+            f"Message:\n{body}"
+        )
+
+    @classmethod
+    def _write_feedback_entries(cls, entries: list[dict[str, str]]) -> None:
+        feedback_file = config.DATA_DIR / "feedback.txt"
+        feedback_file.parent.mkdir(parents=True, exist_ok=True)
+        content = "\n\n".join(cls._serialize_feedback_entry(entry) for entry in entries)
+        feedback_file.write_text(content + ("\n\n" if content else ""), encoding="utf-8")
+        os.chmod(feedback_file, 0o600)
+
+    @staticmethod
+    def _feedback_attachment_path(relative_path: str) -> Path | None:
+        if not relative_path:
+            return None
+        data_dir = config.DATA_DIR.resolve()
+        attachment_root = (data_dir / "feedback_attachments").resolve()
+        candidate = (data_dir / relative_path).resolve()
+        try:
+            attachment_root.relative_to(data_dir)
+            candidate.relative_to(attachment_root)
+        except ValueError:
+            return None
+        return candidate
+
+    def _open_feedback_history(self, parent: tk.Misc) -> None:
+        history = tk.Toplevel(parent)
+        history.title(self._local_ui("feedback_view_title"))
+        history.transient(parent)
+        history.geometry("700x500")
+        history.minsize(540, 360)
+        history.configure(bg=COLORS["background"])
+        frame = ttk.Frame(history, style="Panel.TFrame", padding=12)
+        frame.pack(fill="both", expand=True, padx=10, pady=10)
+        frame.columnconfigure(1, weight=1)
+        frame.rowconfigure(3, weight=1)
+        filter_row = ttk.Frame(frame, style="Panel.TFrame")
+        filter_row.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 8))
+        ttk.Label(filter_row, text=self._local_ui("feedback_search"), style="Muted.TLabel").pack(
+            side="left", padx=(0, 5),
+        )
+        search_value = tk.StringVar()
+        search_entry = ttk.Entry(filter_row, textvariable=search_value)
+        search_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        ttk.Label(
+            filter_row, text=self._local_ui("feedback_category"), style="Muted.TLabel",
+        ).pack(side="left", padx=(0, 5))
+        category_values = (
+            self._local_ui("feedback_all_categories"),
+            self._local_ui("feedback_general"),
+            self._local_ui("feedback_bug"),
+            self._local_ui("feedback_idea"),
+        )
+        category_value = tk.StringVar(value=category_values[0])
+        ttk.Combobox(
+            filter_row, textvariable=category_value, values=category_values,
+            state="readonly", width=16,
+        ).pack(side="left", padx=(0, 8))
+        ttk.Label(
+            filter_row, text=self._local_ui("feedback_date_filter"), style="Muted.TLabel",
+        ).pack(side="left", padx=(0, 5))
+        date_value = tk.StringVar()
+        ttk.Entry(filter_row, textvariable=date_value, width=12).pack(side="left")
+
+        table = ttk.Treeview(
+            frame, columns=("date", "category", "priority", "summary"),
+            show="headings", selectmode="extended",
+        )
+        for column, title, width in (
+            ("date", self._local_ui("feedback_date_column"), 105),
+            ("category", self._local_ui("feedback_category_column"), 110),
+            ("priority", self._local_ui("feedback_priority_column"), 90),
+            ("summary", self._local_ui("feedback_summary_column"), 300),
+        ):
+            table.heading(column, text=title)
+            table.column(column, width=width, stretch=column == "summary")
+        table.grid(row=1, column=0, columnspan=2, sticky="nsew")
+        table_scroll = ttk.Scrollbar(frame, orient="vertical", command=table.yview)
+        table.configure(yscrollcommand=table_scroll.set)
+        table_scroll.grid(row=1, column=2, sticky="ns")
+        empty_status = tk.StringVar()
+        ttk.Label(
+            frame, textvariable=empty_status, style="Muted.TLabel",
+        ).grid(row=2, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        details = tk.Text(
+            frame, height=7, wrap="word", state="disabled", relief="flat",
+            background=COLORS["panel_light"], foreground=COLORS["text"],
+            padx=8, pady=8,
+        )
+        details.grid(row=3, column=0, columnspan=3, sticky="nsew", pady=(8, 0))
+        button_row = ttk.Frame(frame, style="Panel.TFrame")
+        button_row.grid(row=4, column=0, columnspan=3, sticky="ew", pady=(10, 0))
+        visible_indices: dict[str, int] = {}
+
+        def display_entry(_event: tk.Event | None = None) -> None:
+            selection = table.selection()
+            entries = self._read_feedback_entries()
+            details.configure(state="normal")
+            details.delete("1.0", "end")
+            if selection:
+                index = visible_indices.get(selection[0])
+                if index is not None and index < len(entries):
+                    details.insert("1.0", self._serialize_feedback_entry(entries[index]))
+            details.configure(state="disabled")
+
+        def refresh_entries(*_args: object) -> None:
+            try:
+                entries = self._read_feedback_entries()
+            except OSError as exc:
+                messagebox.showerror("Could not read feedback", str(exc), parent=history)
+                return
+            table.delete(*table.get_children())
+            visible_indices.clear()
+            empty_status.set("")
+            query = search_value.get().strip().casefold()
+            selected_category = category_value.get()
+            selected_date = date_value.get().strip()
+            category_aliases = {
+                self._local_ui("feedback_general"): {
+                    self._local_ui("feedback_general"), "General", "Загальне",
+                },
+                self._local_ui("feedback_bug"): {
+                    self._local_ui("feedback_bug"), "Bug report", "Повідомлення про помилку",
+                },
+                self._local_ui("feedback_idea"): {
+                    self._local_ui("feedback_idea"), "Idea", "Ідея",
+                },
+            }
+            for index, entry in enumerate(entries):
+                if (selected_category != category_values[0]
+                        and entry["category"] not in category_aliases.get(selected_category, {selected_category})):
+                    continue
+                if selected_date and selected_date not in entry["timestamp"]:
+                    continue
+                searchable = " ".join(entry.values()).casefold()
+                if query and query not in searchable:
+                    continue
+                item_id = str(index)
+                visible_indices[item_id] = index
+                table.insert(
+                    "", "end", iid=item_id,
+                    values=(
+                        entry["timestamp"][:10], entry["category"],
+                        entry["priority"] or "—", entry["body"].replace("\n", " ")[:100],
+                    ),
+                )
+            if not visible_indices:
+                empty_status.set(self._local_ui("feedback_no_entries"))
+            display_entry()
+
+        def export_feedback() -> None:
+            try:
+                entries = self._read_feedback_entries()
+            except OSError as exc:
+                messagebox.showerror("Could not read feedback", str(exc), parent=history)
+                return
+            selected = sorted(
+                (visible_indices[item] for item in table.selection() if item in visible_indices),
+            )
+            chosen = [entries[index] for index in selected] if selected else entries
+            if not chosen:
+                messagebox.showinfo(
+                    self._local_ui("feedback_tab"),
+                    self._local_ui("feedback_no_entries"), parent=history,
+                )
+                return
+            target = filedialog.asksaveasfilename(
+                parent=history, title=self._local_ui("feedback_export"),
+                defaultextension=".zip",
+                filetypes=[(self._local_ui("feedback_export_types"), "*.zip")],
+            )
+            if not target:
+                return
+            try:
+                with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                    archive.writestr(
+                        "feedback.txt",
+                        "\n\n".join(self._serialize_feedback_entry(entry) for entry in chosen) + "\n",
+                    )
+                    for entry in chosen:
+                        image = self._feedback_attachment_path(entry["attachment"])
+                        if image is not None and image.is_file():
+                            archive.write(image, f"attachments/{image.name}")
+            except OSError as exc:
+                messagebox.showerror("Could not export feedback", str(exc), parent=history)
+
+        def remove_feedback(remove_all: bool = False) -> None:
+            try:
+                entries = self._read_feedback_entries()
+            except OSError as exc:
+                messagebox.showerror("Could not read feedback", str(exc), parent=history)
+                return
+            selected = sorted(
+                (visible_indices[item] for item in table.selection() if item in visible_indices),
+            )
+            if remove_all:
+                if not entries:
+                    return
+                if not messagebox.askyesno(
+                    self._local_ui("feedback_view_title"),
+                    self._local_ui("feedback_confirm_delete_all"), parent=history,
+                ):
+                    return
+                deleted = entries
+                remaining: list[dict[str, str]] = []
+            else:
+                if not selected:
+                    return
+                if not messagebox.askyesno(
+                    self._local_ui("feedback_view_title"),
+                    self._local_ui("feedback_confirm_delete"), parent=history,
+                ):
+                    return
+                selected_set = set(selected)
+                deleted = [entry for index, entry in enumerate(entries) if index in selected_set]
+                remaining = [entry for index, entry in enumerate(entries) if index not in selected_set]
+            try:
+                self._write_feedback_entries(remaining)
+                for entry in deleted:
+                    image = self._feedback_attachment_path(entry["attachment"])
+                    if image is not None:
+                        image.unlink(missing_ok=True)
+            except OSError as exc:
+                messagebox.showerror("Could not delete feedback", str(exc), parent=history)
+                return
+            refresh_entries()
+
+        ttk.Button(
+            button_row, text=self._local_ui("feedback_export"),
+            style="Quiet.TButton", command=export_feedback,
+        ).pack(side="left")
+        ttk.Button(
+            button_row, text=self._local_ui("feedback_delete"),
+            style="Quiet.TButton", command=remove_feedback,
+        ).pack(side="left", padx=(6, 0))
+        ttk.Button(
+            button_row, text=self._local_ui("feedback_delete_all"),
+            style="Quiet.TButton", command=lambda: remove_feedback(True),
+        ).pack(side="left", padx=(6, 0))
+        ttk.Button(
+            button_row, text=self._local_ui("close"),
+            style="Quiet.TButton", command=history.destroy,
+        ).pack(side="right")
+        for variable in (search_value, category_value, date_value):
+            variable.trace_add("write", refresh_entries)
+        table.bind("<<TreeviewSelect>>", display_entry)
+        refresh_entries()
 
     def _set_theme(self, name: str) -> None:
         if name not in THEMES:
@@ -4173,7 +5162,25 @@ class LocalJarvisApp(RecentCommandMixin):
             "user", foreground=COLORS["accent_hover"],
             font=("TkDefaultFont", max(9, round(10 * self._text_scale())), "bold"),
         )
-        self._local_chat.tag_configure("body", foreground=COLORS["text"])
+        self._local_chat.tag_configure(
+            "timestamp", foreground=COLORS["muted"],
+            font=("TkDefaultFont", max(8, round(8 * self._text_scale()))),
+        )
+        self._local_chat.tag_configure(
+            "assistant_body", foreground=COLORS["text"],
+            lmargin1=12, lmargin2=12, rmargin=24,
+            spacing1=4, spacing3=14,
+        )
+        self._local_chat.tag_configure(
+            "user_body", foreground=COLORS["text"],
+            lmargin1=24, lmargin2=24, rmargin=12,
+            spacing1=4, spacing3=14,
+        )
+        self._local_message_entry.configure(
+            background=COLORS["panel_light"], foreground=COLORS["text"],
+            insertbackground=COLORS["text"],
+            font=("TkDefaultFont", max(9, round(10 * self._text_scale()))),
+        )
         self._workbench_rail.configure(background=COLORS["accent"])
         self._refresh_mode_controls()
         try:
@@ -4224,6 +5231,153 @@ class LocalJarvisApp(RecentCommandMixin):
             self._send_text("weather in " + city)
             self._online_weather_city.set("")
 
+    def _toggle_profile_menu(self) -> None:
+        window = getattr(self, "_profile_popover", None)
+        if window is not None:
+            try:
+                if window.winfo_exists():
+                    window.destroy()
+                    self._profile_popover = None
+                    return
+            except tk.TclError:
+                pass
+        self._profile_popover = None
+        self._open_profile_menu(self._profile_button)
+
+    def _open_profile_menu(self, anchor: ttk.Button) -> None:
+        window = tk.Toplevel(self.root)
+        self._profile_popover = window
+        window.title(self._local_ui("profile"))
+        window.transient(self.root)
+        window.configure(bg=COLORS["background"])
+        width = min(390, max(1, window.winfo_screenwidth() - 24))
+        height = min(580, max(1, window.winfo_screenheight() - 48))
+        x = anchor.winfo_rootx() + anchor.winfo_width() - width
+        y = anchor.winfo_rooty() + anchor.winfo_height() + 6
+        x = max(0, min(x, window.winfo_screenwidth() - width))
+        y = max(0, min(y, window.winfo_screenheight() - height))
+        window.geometry(f"{width}x{height}+{x}+{y}")
+        window.bind("<Escape>", lambda _event: window.destroy())
+
+        def clear_profile_popover(event: tk.Event) -> None:
+            if event.widget is window:
+                self._profile_popover = None
+
+        window.bind("<Destroy>", clear_profile_popover, add="+")
+        window.focus_set()
+
+        panel = ttk.Frame(window, style="Panel.TFrame", padding=16)
+        panel.pack(fill="both", expand=True, padx=1, pady=1)
+        identity = ttk.Frame(panel, style="Panel.TFrame")
+        identity.pack(fill="x", pady=(0, 12))
+        avatar_path = str(self.preferences["profile_image"])
+        avatar = None
+        if avatar_path:
+            try:
+                avatar = self._load_profile_avatar(avatar_path, 56)
+            except (OSError, tk.TclError) as exc:
+                log.warning("Could not load profile image in popover (%s)", type(exc).__name__)
+        if avatar is not None:
+            self._profile_popover_avatar = avatar
+            ttk.Label(identity, image=avatar, style="Panel.TLabel").pack(
+                side="left", padx=(0, 12),
+            )
+        identity_text = ttk.Frame(identity, style="Panel.TFrame")
+        identity_text.pack(side="left", fill="x", expand=True)
+        ttk.Label(
+            identity_text, text=str(self.preferences["profile_name"]),
+            style="Title.TLabel",
+        ).pack(anchor="w")
+        nickname = str(self.preferences["profile_nickname"])
+        if nickname:
+            ttk.Label(
+                identity_text, text="@" + nickname, style="Muted.TLabel",
+            ).pack(anchor="w")
+        ttk.Label(
+            identity_text,
+            text=f"{self._local_ui('profile_language')}: "
+            f"{LANGUAGE_NAMES.get(str(self.preferences['language']), 'English')}",
+            style="Muted.TLabel",
+        ).pack(anchor="w", pady=(3, 0))
+        ttk.Label(
+            identity_text,
+            text=f"{self._local_ui('profile_created')}: "
+            f"{self.preferences['profile_created_at']}",
+            style="Muted.TLabel",
+        ).pack(anchor="w")
+        about = str(self.preferences["profile_about"])
+        if about:
+            ttk.Label(
+                identity_text, text=about, style="Muted.TLabel",
+                wraplength=275, justify="left",
+            ).pack(anchor="w", pady=(3, 0))
+
+        ttk.Label(
+            panel, text=self._local_ui("profile_catalog"), style="Panel.TLabel",
+            font=("TkDefaultFont", 10, "bold"),
+        ).pack(anchor="w", pady=(0, 4))
+        ttk.Label(
+            panel, text=self._local_ui("profile_current"), style="Muted.TLabel",
+            font=("TkDefaultFont", 8, "bold"),
+        ).pack(anchor="w")
+
+        catalog_area = ttk.Frame(panel, style="Panel.TFrame")
+        catalog_area.pack(fill="both", expand=True, pady=(4, 10))
+        catalog = tk.Canvas(
+            catalog_area, background=COLORS["panel"], highlightthickness=0,
+            borderwidth=0,
+        )
+        scrollbar = ttk.Scrollbar(
+            catalog_area, orient="vertical", command=catalog.yview,
+        )
+        catalog.configure(yscrollcommand=scrollbar.set)
+        catalog.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        catalog_rows = ttk.Frame(catalog, style="Panel.TFrame")
+        catalog_window = catalog.create_window((0, 0), window=catalog_rows, anchor="nw")
+        catalog_rows.bind(
+            "<Configure>",
+            lambda _event: catalog.configure(scrollregion=catalog.bbox("all")),
+        )
+        catalog.bind(
+            "<Configure>",
+            lambda event: catalog.itemconfigure(catalog_window, width=event.width),
+        )
+        for mode in WORK_MODES:
+            selected = mode == self.session.work_mode
+            button = ttk.Button(
+                catalog_rows,
+                text=f"{'✓ ' if selected else ''}{display_work_mode(mode, get_lang())}\n"
+                f"{PROFILE_DESCRIPTIONS.get(mode, PROFILE_DESCRIPTIONS['General'])}",
+                style="Accent.TButton" if selected else "Quiet.TButton",
+                anchor="w",
+                command=lambda selected_mode=mode: self._select_catalog_work_mode(
+                    self._profile_catalog_mode, selected_mode, window,
+                ),
+            )
+            button.pack(fill="x", pady=3)
+
+        def edit_profile() -> None:
+            window.destroy()
+            self._open_settings()
+
+        ttk.Button(
+            panel, text=self._local_ui("edit_profile"), style="Quiet.TButton",
+            command=edit_profile,
+        ).pack(fill="x")
+
+    def _select_catalog_work_mode(
+        self, selected_mode: tk.StringVar, mode: str, window: tk.Toplevel | None = None,
+    ) -> None:
+        if mode not in WORK_MODES:
+            selected_mode.set(self.session.work_mode)
+            return
+        selected_mode.set(mode)
+        self._header_work_mode.set(display_work_mode(mode, get_lang()))
+        self._change_work_mode()
+        if window is not None and self.session.work_mode == mode:
+            window.destroy()
+
     def _change_work_mode(self, _event: tk.Event | None = None) -> None:
         mode = parse_work_mode(self._header_work_mode.get(), get_lang())
         if mode not in WORK_MODES:
@@ -4237,8 +5391,12 @@ class LocalJarvisApp(RecentCommandMixin):
             self.session.work_mode = previous
             self.preferences["work_mode"] = previous
             self._header_work_mode.set(display_work_mode(previous, get_lang()))
+            if hasattr(self, "_profile_catalog_mode"):
+                self._profile_catalog_mode.set(previous)
             messagebox.showerror("Profile not saved", str(exc), parent=self.root)
             return
+        if hasattr(self, "_profile_catalog_mode"):
+            self._profile_catalog_mode.set(mode)
         self._profile_description.set(PROFILE_DESCRIPTIONS.get(mode, PROFILE_DESCRIPTIONS["General"]))
         self._append_local_message(
             "assistant",
@@ -4271,8 +5429,12 @@ class LocalJarvisApp(RecentCommandMixin):
     def _render_local_message(self, speaker: str, text: str) -> None:
         self._local_chat.configure(state="normal")
         label = "B.U.T.L.E.R." if speaker == "assistant" else self._local_ui("you_label")
-        self._local_chat.insert("end", f"{label}\n", speaker)
-        self._local_chat.insert("end", f"{text}\n\n", "body")
+        timestamp = datetime.now().astimezone().strftime("%H:%M")
+        self._local_chat.insert("end", f"{label}  ", speaker)
+        self._local_chat.insert("end", f"{timestamp}\n", "timestamp")
+        self._local_chat.insert(
+            "end", f"{text}\n\n", "assistant_body" if speaker == "assistant" else "user_body",
+        )
         self._local_chat.configure(state="disabled")
         self._local_chat.see("end")
 
@@ -4284,8 +5446,51 @@ class LocalJarvisApp(RecentCommandMixin):
         self._local_message_entry.focus_set()
         return "break"
 
+    def _update_composer_placeholder(self, _event: tk.Event | None = None) -> None:
+        has_text = bool(self._local_message_entry.get("1.0", "end-1c").strip())
+        has_focus = self._local_message_entry.focus_get() is self._local_message_entry
+        if has_text or has_focus:
+            self._composer_placeholder.place_forget()
+        else:
+            self._composer_placeholder.place(x=11, y=9)
+
+    def _navigate_local_history(self, event: tk.Event) -> str | None:
+        composer = self._local_message_entry
+        cursor = composer.index("insert")
+        if event.keysym == "Up" and cursor != "1.0":
+            return None
+        if event.keysym == "Down" and cursor != composer.index("end-1c"):
+            return None
+        if not self._recent_commands:
+            return None
+        if event.keysym == "Up":
+            if self._recent_command_cursor < 0:
+                self._local_command_draft = composer.get("1.0", "end-1c")
+            self._recent_command_cursor = min(
+                len(self._recent_commands) - 1, self._recent_command_cursor + 1,
+            )
+        elif event.keysym == "Down":
+            self._recent_command_cursor -= 1
+            if self._recent_command_cursor < 0:
+                composer.delete("1.0", "end")
+                composer.insert("1.0", getattr(self, "_local_command_draft", ""))
+                return "break"
+        else:
+            return None
+        composer.delete("1.0", "end")
+        composer.insert("1.0", self._recent_commands[self._recent_command_cursor])
+        composer.mark_set("insert", "end-1c")
+        return "break"
+
+    def _analyze_composer(self) -> None:
+        text = self._local_message_entry.get("1.0", "end-1c").strip()
+        if not text:
+            self._local_message_entry.focus_set()
+            return
+        self._send_text(f"analysis:\n{text}", display_text=text)
+
     def _send_local(self) -> None:
-        self._send_text(self._local_message.get())
+        self._send_text(self._local_message_entry.get("1.0", "end-1c"))
 
     def _listen_local(self) -> None:
         if self._busy:
@@ -4298,6 +5503,7 @@ class LocalJarvisApp(RecentCommandMixin):
             return
         self._busy = True
         self._local_send_button.configure(state="disabled")
+        self._local_file_button.configure(state="disabled")
         self._local_voice_button.configure(state="disabled")
         self._mode_button.configure(state="disabled")
         self._local_status.set(self._local_ui("listening"))
@@ -4439,6 +5645,7 @@ class LocalJarvisApp(RecentCommandMixin):
         source = Path(path)
         self._busy = True
         self._local_send_button.configure(state="disabled")
+        self._local_file_button.configure(state="disabled")
         self._local_voice_button.configure(state="disabled")
         self._mode_button.configure(state="disabled")
         self._local_status.set("Reading file locally…")
@@ -4665,20 +5872,23 @@ class LocalJarvisApp(RecentCommandMixin):
                    command=save).pack(side="right", padx=(0, 8))
         text_box.focus_set()
 
-    def _send_text(self, text: str) -> None:
+    def _send_text(self, text: str, *, display_text: str | None = None) -> None:
         text = text.strip()
+        shown_text = (display_text if display_text is not None else text).strip()
         if not text or self._busy:
             return
-        self._local_message.set("")
-        if text.lower() not in {"exit", "quit", "goodbye", "bye"}:
-            self._remember_command(text)
-        self._append_local_message("user", text)
+        if shown_text.lower() not in {"exit", "quit", "goodbye", "bye"}:
+            self._remember_command(shown_text)
+        if self._local_message_entry.get("1.0", "end-1c").strip() == shown_text:
+            self._local_message_entry.delete("1.0", "end")
+        self._append_local_message("user", shown_text)
         if text.lower() in {"exit", "quit", "goodbye", "bye"}:
             self._append_local_message("assistant", t("goodbye"))
             self.close()
             return
         self._busy = True
         self._local_send_button.configure(state="disabled")
+        self._local_file_button.configure(state="disabled")
         self._local_voice_button.configure(state="disabled")
         self._mode_button.configure(state="disabled")
         self._local_status.set(self._local_ui("working_online" if self.online else "working_offline"))
@@ -4710,6 +5920,7 @@ class LocalJarvisApp(RecentCommandMixin):
                 kind, value = self._events.get_nowait()
                 self._busy = False
                 self._local_send_button.configure(state="normal")
+                self._local_file_button.configure(state="normal")
                 self._local_voice_button.configure(state="normal")
                 self._mode_button.configure(state="normal")
                 if kind == "reply":
@@ -4837,6 +6048,7 @@ class LocalJarvisApp(RecentCommandMixin):
 def main() -> None:
     config.setup_logging()
     root = tk.Tk()
+    _enable_fullscreen(root)
     JarvisApp(root)
     root.mainloop()
 
@@ -4844,5 +6056,6 @@ def main() -> None:
 def main_local(lang: str | None = None, *, online: bool = False) -> None:
     config.setup_logging()
     root = tk.Tk()
+    _enable_fullscreen(root)
     LocalJarvisApp(root, lang, online=online)
     root.mainloop()

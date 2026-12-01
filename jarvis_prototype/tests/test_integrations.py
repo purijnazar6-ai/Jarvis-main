@@ -16,6 +16,51 @@ def _response(value):
     return io.BytesIO(json.dumps(value).encode())
 
 
+def test_profile_preferences_are_persisted_and_normalized(tmp_path, monkeypatch):
+    settings_file = tmp_path / "settings.json"
+    monkeypatch.setattr(preferences, "PREFERENCES_FILE", settings_file)
+    preferences.save({
+        **preferences.DEFAULTS,
+        "profile_name": "  Alex  ",
+        "profile_nickname": "  @alex_dev  ",
+        "profile_about": "  Designer and developer  ",
+        "profile_image": "/tmp/avatar.png",
+        "profile_created_at": "2026-12-01",
+    })
+
+    loaded = preferences.load()
+    assert loaded["profile_name"] == "Alex"
+    assert loaded["profile_nickname"] == "alex_dev"
+    assert loaded["profile_about"] == "Designer and developer"
+    assert loaded["profile_image"] == "/tmp/avatar.png"
+    assert loaded["profile_created_at"] == "2026-12-01"
+
+
+def test_personality_preference_is_validated(tmp_path, monkeypatch):
+    settings_file = tmp_path / "settings.json"
+    monkeypatch.setattr(preferences, "PREFERENCES_FILE", settings_file)
+    preferences.save({**preferences.DEFAULTS, "personality": "Analyst"})
+    assert preferences.load()["personality"] == "Analyst"
+
+    preferences.save({**preferences.DEFAULTS, "personality": "Unreasonable"})
+    assert preferences.load()["personality"] == "Gentleman"
+
+    preferences.save({
+        **preferences.DEFAULTS,
+        "profile_name": " " + "A" * 70 + " ",
+        "profile_nickname": "@" + "n" * 40,
+        "profile_about": "B" * 170,
+        "profile_image": 42,
+        "profile_created_at": "not-a-date",
+    })
+    loaded = preferences.load()
+    assert loaded["profile_name"] == "A" * 60
+    assert loaded["profile_nickname"] == "n" * 30
+    assert loaded["profile_about"] == "B" * 160
+    assert loaded["profile_image"] == ""
+    assert loaded["profile_created_at"] == ""
+
+
 def test_local_knowledge_add_search_and_clear(user):
     assert rag.add_text(user.uid, "Project notes", "The deployment uses a blue-green release strategy.") == 1
     result = rag.search(user.uid, "blue-green deployment")
@@ -125,13 +170,20 @@ def test_anthropic_function_call_round_trip(user, monkeypatch):
 
 def test_analysis_mode_uses_structured_prompt(user, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
+    monkeypatch.setattr(
+        preferences, "load",
+        lambda: {**preferences.DEFAULTS, "personality": "Executive"},
+    )
     with patch("jarvis.assistant.ai.urllib.request.urlopen", return_value=_response({
         "content": [{"type": "text", "text": "Analysis"}],
     })) as urlopen:
         assert ask("A short report", Session(user, Speaker(enabled=False)), task_mode="analysis") == "Analysis"
     payload = json.loads(urlopen.call_args.args[0].data)
-    assert "Analyze the supplied text carefully" in payload["system"]
-    assert payload["max_tokens"] == 1400
+    assert "evidence, assumptions or uncertainty" in payload["system"]
+    assert "never in every reply" in payload["system"]
+    assert "Selected personality: Executive" in payload["system"]
+    assert "Lead with the outcome" in payload["system"]
+    assert payload["max_tokens"] == 1800
 
 
 def test_mcp_lists_and_calls_only_safe_tools():

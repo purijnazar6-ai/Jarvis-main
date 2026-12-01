@@ -7,9 +7,11 @@ import re
 import shutil
 import urllib.request
 import webbrowser
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .butler_style import PERSONALITIES
 from . import config
 from .i18n import normalize_language
 from .network_security import normalize_iocs
@@ -31,6 +33,12 @@ DEFAULTS = {
     "recent_commands": [],
     "network_iocs": [],
     "work_mode": "General",
+    "personality": "Gentleman",
+    "profile_name": "Local user",
+    "profile_nickname": "",
+    "profile_about": "",
+    "profile_image": "",
+    "profile_created_at": "",
     "include_memory_online": False,
     "include_knowledge_online": False,
     "ai_setup_dismissed": False,
@@ -63,6 +71,30 @@ def load() -> dict[str, object]:
         values["theme"] = "Dark"
     if not isinstance(values["work_mode"], str) or values["work_mode"] not in WORK_MODES:
         values["work_mode"] = "General"
+    if not isinstance(values["personality"], str) or values["personality"] not in PERSONALITIES:
+        values["personality"] = "Gentleman"
+    profile_name = values["profile_name"]
+    values["profile_name"] = (
+        profile_name.strip()[:60] if isinstance(profile_name, str) and profile_name.strip()
+        else "Local user"
+    )
+    profile_nickname = values["profile_nickname"]
+    values["profile_nickname"] = (
+        profile_nickname.strip().lstrip("@")[:30]
+        if isinstance(profile_nickname, str) else ""
+    )
+    profile_about = values["profile_about"]
+    values["profile_about"] = profile_about.strip()[:160] if isinstance(profile_about, str) else ""
+    profile_image = values["profile_image"]
+    values["profile_image"] = profile_image[:1024] if isinstance(profile_image, str) else ""
+    profile_created_at = values["profile_created_at"]
+    if isinstance(profile_created_at, str):
+        try:
+            values["profile_created_at"] = date.fromisoformat(profile_created_at).isoformat()
+        except ValueError:
+            values["profile_created_at"] = ""
+    else:
+        values["profile_created_at"] = ""
     values["tor_search"] = values["tor_search"] if isinstance(values["tor_search"], bool) else False
     values["system_monitor"] = values["system_monitor"] if isinstance(values["system_monitor"], bool) else True
     values["include_memory_online"] = values["include_memory_online"] if isinstance(values["include_memory_online"], bool) else False

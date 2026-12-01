@@ -125,7 +125,17 @@ def clear_knowledge(_, s: Session) -> str:
 @skill(r"^(?:analyze|review|check|проаналізуй|перевір) (?:this )?code\s*[:\n]+([\s\S]+)$|^(?:проаналізуй|перевір) код\s*[:\n]+([\s\S]+)$")
 def analyze_code(m: re.Match, s: Session) -> str:
     if s.offline:
-        return t("code_review_online")
+        from . import local_inference
+        if not local_inference.configured_model():
+            return t("code_review_online")
+        code = next(group for group in m.groups() if group)
+        return local_inference.ask(
+            "Review the supplied code without running it. Prioritize concrete correctness, "
+            "security, and maintainability issues. Give at most five findings with severity and "
+            "line numbers when possible, distinguish confirmed bugs from suggestions, and end "
+            "with a concise assessment.\n\nCode:\n" + code,
+            s,
+        )
     from .ai import ask
     return ask(next(group for group in m.groups() if group), s, task_mode="code_review")
 
@@ -133,7 +143,16 @@ def analyze_code(m: re.Match, s: Session) -> str:
 @skill(r"^(?:analyze|analyse|analysis)\s*[:\n]+\s*([\s\S]+)$")
 def analyze_text(m: re.Match, s: Session) -> str:
     if s.offline:
-        return "Text analysis needs online AI. Switch online to analyze this text."
+        from . import local_inference
+        if not local_inference.configured_model():
+            return "Text analysis needs an AI model. Switch online or configure a local model."
+        return local_inference.ask(
+            "Analyze the supplied material. Lead with the conclusion, then summarize key "
+            "observations and supporting evidence, separate assumptions from facts, note "
+            "important uncertainty, and give concise actionable next steps. Do not invent details.\n\n"
+            "Material:\n" + m.group(1),
+            s,
+        )
     from .ai import ask
     return ask(m.group(1), s, task_mode="analysis")
 
