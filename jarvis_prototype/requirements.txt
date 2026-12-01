@@ -1,7 +1,1 @@
-pytest>=8
-
-# optional, for voice mode and system status:
-# pyttsx3
-# SpeechRecognition
-# pyaudio
-# psutil
+# The base assistant has no third-party Python runtime dependencies.

@@ -43,6 +43,7 @@ def test_create_authenticate_and_persist():
     auth.save_users(users)
     if os.name == "posix":
         assert stat.S_IMODE(config.USERS_FILE.stat().st_mode) == 0o600
+        assert stat.S_IMODE(config.USERS_FILE.parent.stat().st_mode) == 0o700
     loaded = auth.load_users()
     assert auth.authenticate(loaded, recovery_records, "anna", "Strong#Pass1").name == "Anna"
     assert auth.authenticate(loaded, recovery_records, "anna", "wrong") is None

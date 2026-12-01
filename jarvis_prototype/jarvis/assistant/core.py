@@ -19,6 +19,15 @@ class Session:
     speaker: Speaker
     history: list[dict] = field(default_factory=list)
     timers: list[threading.Timer] = field(default_factory=list)
+    offline: bool = False
+    work_mode: str = "General"
+    notification_handler: Callable[[str], None] | None = None
+
+    def notify(self, message: str) -> None:
+        if self.notification_handler is not None:
+            self.notification_handler(message)
+        else:
+            self.speaker.say(message)
 
     def close(self) -> None:
         for timer in self.timers:
@@ -39,9 +48,15 @@ def skill(pattern: str) -> Callable[[Skill], Skill]:
 
 def handle(text: str, session: Session) -> str:
     from . import ai  # local import avoids a cycle
+    from ..i18n import t
     text = text.strip()
     for rx, fn in SKILLS:
         if m := rx.search(text):
             if (reply := fn(m, session)) is not None:
                 return reply
+    if session.offline:
+        from . import local_inference
+        if local_inference.configured_model():
+            return local_inference.ask(text, session)
+        return t("offline_unknown")
     return ai.ask(text, session)

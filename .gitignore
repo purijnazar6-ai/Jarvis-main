@@ -13,6 +13,7 @@
 **/.users.json.*
 **/.deleted_accounts.json.*
 **/jarvis.log
+**/butler.log
 **/notes/*.txt
 
 # Python-generated files

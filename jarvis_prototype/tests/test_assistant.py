@@ -16,8 +16,10 @@ from jarvis.assistant import (  # pylint: disable=import-error,wrong-import-posi
 from jarvis.assistant.speech import (  # pylint: disable=import-error,wrong-import-position  # type: ignore[import-not-found]
     SPEECH_LOCALES,
     Speaker,
+    is_voice_cancel,
     strip_wake_word,
 )
+from jarvis.assistant.ai import MAX_HISTORY, MAX_INPUT_CHARS, ask
 from jarvis.i18n import (  # pylint: disable=import-error,wrong-import-position  # type: ignore[import-not-found]
     LANGUAGE_NAMES,
     SUPPORTED,
@@ -25,6 +27,55 @@ from jarvis.i18n import (  # pylint: disable=import-error,wrong-import-position 
     language_choices,
     set_lang,
 )
+from jarvis import preferences
+
+
+def test_recent_commands_are_cleaned_and_limited(tmp_path, monkeypatch):
+    settings_file = tmp_path / "ui_settings.json"
+    monkeypatch.setattr(preferences, "PREFERENCES_FILE", settings_file)
+    settings_file.write_text(json.dumps({
+        "recent_commands": [
+            "  system status  ",
+            "SYSTEM STATUS",
+            "computer specs",
+            None,
+            "",
+            *[f"command {index}" for index in range(12)],
+        ]
+    }),
+        encoding="utf-8",
+    )
+
+    values = preferences.load()
+
+    assert values["recent_commands"][:3] == [
+        "system status",
+        "computer specs",
+        "command 0",
+    ]
+    assert len(values["recent_commands"]) == 10
+
+
+def test_speech_preferences_are_validated(tmp_path, monkeypatch):
+    settings_file = tmp_path / "ui_settings.json"
+    monkeypatch.setattr(preferences, "PREFERENCES_FILE", settings_file)
+    settings_file.write_text(json.dumps({
+        "speech_enabled": "yes",
+        "speech_provider": "unknown",
+        "speech_voice": 23,
+        "elevenlabs_voice_id": "",
+        "speech_rate": 900,
+        "speech_volume": -0.5,
+    }), encoding="utf-8")
+
+    values = preferences.load()
+
+    assert values["speech_enabled"] is False
+    assert values["speech_provider"] == "system"
+    assert values["speech_voice"] == "auto"
+    assert values["elevenlabs_voice_id"] == "EXAVITQu4vr4xnSDxMaL"
+    assert values["speech_rate"] == 300
+    assert values["speech_volume"] == 0.0
 
 
 def make(user):
@@ -50,6 +101,31 @@ def test_time_date_who(user):
     assert "Anna Maria" in handle("who am i", s)
     set_lang("uk")
     assert "Anna Maria" in handle("хто я", s)
+
+
+def test_help_lists_available_functions_for_online_and_local_modes(user):
+    session = make(user)
+
+    online_help = handle("help", session)
+    assert online_help.startswith("Available functions:\n| Function | What it does |")
+    assert "| Calculator and converter | Evaluates expressions" in online_help
+    assert "| Search, weather, and websites |" in online_help
+
+    session.offline = True
+    local_help = handle("help", session)
+    assert local_help.startswith("Available functions:\n| Function | What it does |")
+    assert "| Cybersecurity | Provides a learning course" in local_help
+    assert "| Search, weather, and websites |" not in local_help
+
+
+def test_help_list_uses_selected_language(user):
+    set_lang("uk")
+    try:
+        result = handle("help", make(user))
+        assert result.startswith("Доступні функції:\n| Функція | Що вона робить |")
+        assert "| Калькулятор і конвертер | Обчислює" in result
+    finally:
+        set_lang("en")
 
 
 def test_notes_are_per_user(user):
@@ -108,10 +184,73 @@ def test_ai_fallback_rejects_malformed_response_and_resets_history(user, monkeyp
     assert session.history == []
 
 
+def test_ai_history_window_starts_and_ends_with_user_turn(user, monkeypatch):
+    session = make(user)
+    session.history = [
+        {"role": role, "content": f"{role} {turn}"}
+        for turn in range(12)
+        for role in ("user", "assistant")
+    ]
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-a-real-secret")
+    response = io.BytesIO(json.dumps({
+        "content": [{"type": "text", "text": "first block"},
+                    {"type": "text", "text": "second block"}],
+    }).encode())
+
+    with patch("jarvis.assistant.ai.urllib.request.urlopen", return_value=response) as urlopen:
+        assert ask("current question", session) == "first block\nsecond block"
+
+    messages = json.loads(urlopen.call_args.args[0].data)["messages"]
+    assert len(messages) == MAX_HISTORY - 1
+    assert messages[0]["role"] == messages[-1]["role"] == "user"
+    assert all(
+        messages[index]["role"] != messages[index + 1]["role"]
+        for index in range(len(messages) - 1)
+    )
+    assert session.history[-2:] == [
+        {"role": "user", "content": "current question"},
+        {"role": "assistant", "content": "first block\nsecond block"},
+    ]
+
+
+def test_ai_failure_restores_prior_history(user, monkeypatch):
+    session = make(user)
+    session.history = [{"role": "user", "content": "previous"}]
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-a-real-secret")
+    with patch(
+        "jarvis.assistant.ai.urllib.request.urlopen", side_effect=OSError("offline")
+    ):
+        assert "AI service is unavailable" in ask("next", session)
+    assert session.history == [{"role": "user", "content": "previous"}]
+
+
+def test_ai_rejects_empty_and_oversized_input_without_request(user, monkeypatch):
+    session = make(user)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-a-real-secret")
+    with patch("jarvis.assistant.ai.urllib.request.urlopen") as urlopen:
+        assert ask("  ", session) == "Please enter a message."
+        assert ask("x" * (MAX_INPUT_CHARS + 1), session).endswith(
+            f"{MAX_INPUT_CHARS} characters."
+        )
+    urlopen.assert_not_called()
+    assert session.history == []
+
+
 def test_wake_word():
     assert strip_wake_word("hey Jarvis what time is it") == "what time is it"
+    assert strip_wake_word("Butler, what time is it") == "what time is it"
     assert strip_wake_word("jarvis") == ""
+    assert strip_wake_word("Джарвіс, котра година?") == "котра година?"
+    assert strip_wake_word("джарвіс") == ""
     assert strip_wake_word("what time is it") is None
+    assert strip_wake_word("jarvisian is not a wake word") is None
+    assert strip_wake_word("tell me about Jarvis") is None
+
+
+def test_voice_cancel_phrases_support_english_and_ukrainian():
+    assert is_voice_cancel("Stop.")
+    assert is_voice_cancel("не треба")
+    assert not is_voice_cancel("stop the timer")
 
 
 def test_ten_supported_languages_and_localized_dates():

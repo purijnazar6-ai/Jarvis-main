@@ -1,0 +1,7 @@
+# Optional speech input and output.
+edge-tts>=7.0.0
+miniaudio>=1.61
+pyttsx3>=2.90
+SpeechRecognition>=3.10
+PyAudio>=0.2.14
+sounddevice>=0.4.6

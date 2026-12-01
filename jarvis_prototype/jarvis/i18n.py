@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-SUPPORTED = ("en", "uk", "es", "fr", "de", "it", "pt", "pl", "tr", "ar")
+SUPPORTED = ("en", "uk", "es", "fr", "de", "it", "pt", "pl", "tr", "ar", "ja")
 LANGUAGE_NAMES = {
     "en": "English",
     "uk": "Українська",
@@ -15,13 +15,24 @@ LANGUAGE_NAMES = {
     "pl": "Polski",
     "tr": "Türkçe",
     "ar": "العربية",
+    "ja": "日本語",
 }
 _lang = "en"
 
 
+def normalize_language(code: str | None) -> str:
+    """Normalize common locale tags (for example ``ja-JP``) to app language codes."""
+    if not code:
+        return "en"
+    normalized = code.strip().replace("_", "-").lower().split("-", 1)[0]
+    if normalized == "jp":
+        normalized = "ja"
+    return normalized if normalized in SUPPORTED else "en"
+
+
 def set_lang(code: str) -> None:
     global _lang
-    _lang = code if code in SUPPORTED else "en"
+    _lang = normalize_language(code)
 
 
 def get_lang() -> str:
@@ -33,7 +44,7 @@ def language_choices() -> str:
 
 
 def t(key: str, **kw) -> str:
-    text = T.get(_lang, T["en"]).get(key) or T["en"][key]
+    text = T.get(_lang, T["en"]).get(key) or T["en"].get(key) or key
     return text.format(**kw) if kw else text
 
 
@@ -45,6 +56,8 @@ _MONTHS_UK = ["січня", "лютого", "березня", "квітня", "�
 def format_date(dt: datetime) -> str:
     if _lang in _DATE_NAMES:
         weekdays, months = _DATE_NAMES[_lang]
+        if _lang == "ja":
+            return f"{weekdays[dt.weekday()]} {dt.year}年{dt.month}月{dt.day}日"
         return f"{weekdays[dt.weekday()]}, {dt.day} {months[dt.month - 1]} {dt.year}"
     return f"{dt:%A, %d %B %Y}"
 
@@ -69,7 +82,7 @@ T: dict[str, dict[str, str]] = {
         "pw_mismatch": "Passwords do not match.",
         "lang_ask": "Language code: ",
         # --- account flow
-        "welcome": "\n=== Jarvis ===\n1. Register\n2. Log in\n3. Exit\n4. Resurrect deleted account",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. Register\n2. Log in\n3. Exit\n4. Resurrect deleted account",
         "choose": "Choose: ", "invalid_choice": "Invalid choice.",
         "exists": "A user with this name already exists.",
         "registered": "Registration complete, {n}! You can now log in.",
@@ -84,7 +97,7 @@ T: dict[str, dict[str, str]] = {
         "recovery_fail": "Wrong username or password ({left} recovery attempts left).",
         "last_recovery_attempt": "Warning: one wrong recovery password will permanently disable recovery.",
         "account_resurrected": "Account resurrected, {n}. Your profile must be set up again.",
-        "menu": "\n=== Main menu ===\n1. Start Jarvis (text)\n2. Start Jarvis (voice)\n"
+        "menu": "\n=== Main menu ===\n1. Start B.U.T.L.E.R. (text)\n2. Start B.U.T.L.E.R. (voice)\n"
                 "3. View profile\n4. Change password\n5. Settings\n6. Delete account\n7. Log out",
         "profile": "Name: {name}\nAge: {age}\nLocation: {location}\nIP: {ip}\nPort: {port}",
         "old_pw": "Current password: ", "new_pw": "New password: ",
@@ -97,26 +110,53 @@ T: dict[str, dict[str, str]] = {
         "bye": "Goodbye!",
         "voice_missing": "Voice mode needs: pip install pyttsx3 SpeechRecognition pyaudio. Using text mode.",
         "voice_no_mic": "No microphone available. Switching to text mode.",
+        "voice_service_fail": "Online speech recognition is unavailable. Check your internet connection.",
         # --- assistant
-        "online": "Jarvis online. Hello, {n}!",
+        "online": "B.U.T.L.E.R. online. Hello, {n}!",
         "goodbye": "Goodbye.", "yes": "Yes?",
         "time": "It is {t}.", "date": "Today is {d}.",
         "calc_fail": "I could not calculate that.",
         "open_ok": "Opening {x}.", "open_unknown": "I don't know how to open {x}.",
         "open_fail": "I could not start {x}.",
+        "browser_unavailable": "The selected browser is unavailable. Choose another browser in Settings.",
         "search": "Searching for {q}.",
         "weather_fail": "I couldn't reach the weather service.",
         "timer_set": "Timer set for {a} {u}.", "timer_done": "Your {a} {u} timer is done.",
         "note_saved": "Noted.", "no_notes": "You have no notes.",
         "notes_last": "Your last notes: {x}", "notes_cleared": "Notes cleared.",
+        "memory_saved": "Got it — I’ll remember that on this device.",
+        "memory_empty": "Tell me what to remember, for example: ‘remember that I prefer short answers’.",
+        "memory_empty_list": "I don’t have any saved memories yet. You can ask me to remember something, or clear memory in Settings.",
+        "memory_list": "Here’s what I remember:\n{items}",
+        "memory_cleared": "Saved memories cleared from this device.",
+        "code_review_online": "Code review needs online AI. Switch to online mode, then ask ‘review code:’ followed by the code. I will review it without running it.",
+        "daily_brief": "Your daily briefing · {date}, {time}\nSystem: {status}\nMode: {mode}\nPick one priority to start with. I can help break it into steps.",
+        "brief_online": "online tools available",
+        "brief_offline": "offline tools only",
+        "focus_started": "Focus session started for {m} minutes. I’ll let you know when time is up.",
+        "focus_done": "Your {m}-minute focus session is complete. Take a short break.",
         "random_number": "Random number: {n}.", "random_range_bad": "Enter a valid range with a maximum span of one billion.",
         "conversion": "{value} {unit}.", "conversion_unknown": "Those units cannot be converted.",
         "status": "{os}, Python {py}",
+        "computer_info": "PC: {os}; {architecture}; CPU: {cpu} ({cores} logical cores); GPU: {gpu}; RAM: {memory}; disk: {disk}.",
+        "unknown": "Unknown",
+        "security_checklist": "Defensive checklist: install updates from your distribution; use a standard account for daily work; enable the host firewall; use unique passwords and MFA; keep encrypted, tested backups; remove software and services you do not use; review SSH access if enabled. Verify each change for your system before applying it.",
+        "kali_lab": "Kali lab checklist: use a reputable Kali image and verify its published checksum; run it in a VM with a snapshot; use host-only or an isolated internal network (not bridged); use intentionally vulnerable training targets only inside that lab; take snapshots before exercises and revert afterwards. Do not connect targets to public networks.",
+        "offline_unknown": "That command is not available in local mode. Built-in features work offline; cloud AI is disabled.",
+        "offline_feature": "That feature needs internet access and is disabled in local mode.",
+        "local_online": "B.U.T.L.E.R. local mode. No account or cloud AI; enter help for commands, security check for a read-only check, or exit to quit.",
+        "online_local": "B.U.T.L.E.R. online mode. AI and web search are enabled; requests may use API credits and send your question to Anthropic. Review sources before relying on them. Type help for commands or exit to quit.",
+        "local_help": "Local commands: calculations, date/time, timers, notes, ‘remember that …’, ‘what do you remember’, daily briefing, focus session, computer specs, gaming PC specs, and read-only security checks. OCR reads images locally when Tesseract is installed.",
+        "online_help": "Commands: help, calculator, date/time, timers, notes, system status, computer specs, search, weather, and open sites. Ask a question for AI web search; inspect its cited sources and decide whether you trust them.",
         "who": "You are {name}, {age} years old, located in {loc}.",
-        "no_ai": "I don't know that command. Set ANTHROPIC_API_KEY to let me answer anything.",
+        "no_ai": "Online AI is not configured. Set ANTHROPIC_API_KEY in the environment before launching B.U.T.L.E.R.",
         "ai_unavailable": "The AI service is unavailable ({e}).",
+        "ai_input_empty": "Please enter a message.",
+        "ai_input_too_long": "Your message is too long. Limit: {limit} characters.",
         "help": "Try: what time is it, what is 12 times 7, convert 5 km to mi, random number between 1 and 10, "
-                "open youtube, search cats, weather, timer for 5 minutes, note buy milk, read notes, system status, who am I.",
+                "open youtube, search cats, weather, timer for 5 minutes, note buy milk, read notes, system status, "
+                "remember that I prefer short answers, what do you remember about me, daily briefing, focus session, "
+                "review code: (paste in the Review code tool), computer specs, gaming pc specs, security check, Kali lab, who am I.",
     },
     "uk": {
         "empty": "Поле не може бути порожнім.",
@@ -135,7 +175,7 @@ T: dict[str, dict[str, str]] = {
         "pw_special": "Пароль має містити спеціальний символ.",
         "pw_mismatch": "Паролі не збігаються.",
         "lang_ask": "Код мови: ",
-        "welcome": "\n=== Jarvis ===\n1. Реєстрація\n2. Вхід\n3. Вийти\n4. Відновити видалений акаунт",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. Реєстрація\n2. Вхід\n3. Вийти\n4. Відновити видалений акаунт",
         "choose": "Виберіть: ", "invalid_choice": "Невірний вибір.",
         "exists": "Користувач з таким ім'ям уже існує.",
         "registered": "Реєстрацію завершено, {n}! Тепер можна увійти.",
@@ -150,7 +190,7 @@ T: dict[str, dict[str, str]] = {
         "recovery_fail": "Неправильний логін або пароль (спроб відновлення залишилось: {left}).",
         "last_recovery_attempt": "Увага: ще один неправильний пароль назавжди унеможливить відновлення.",
         "account_resurrected": "Акаунт {n} відновлено. Профіль потрібно налаштувати знову.",
-        "menu": "\n=== Головне меню ===\n1. Запустити Jarvis (текст)\n2. Запустити Jarvis (голос)\n"
+        "menu": "\n=== Головне меню ===\n1. Запустити B.U.T.L.E.R. (текст)\n2. Запустити B.U.T.L.E.R. (голос)\n"
                 "3. Переглянути профіль\n4. Змінити пароль\n5. Налаштування\n"
                 "6. Видалити акаунт\n7. Вийти з акаунта",
         "profile": "Ім'я: {name}\nВік: {age}\nЛокація: {location}\nIP: {ip}\nПорт: {port}",
@@ -164,30 +204,59 @@ T: dict[str, dict[str, str]] = {
         "bye": "До побачення!",
         "voice_missing": "Для голосового режиму: pip install pyttsx3 SpeechRecognition pyaudio. Працюю в текстовому режимі.",
         "voice_no_mic": "Мікрофон недоступний. Перемикаюсь на текстовий режим.",
-        "online": "Jarvis на зв'язку. Вітаю, {n}!",
+        "voice_service_fail": "Онлайн-розпізнавання мовлення недоступне. Перевірте підключення до інтернету.",
+        "online": "B.U.T.L.E.R. на зв'язку. Вітаю, {n}!",
         "goodbye": "До побачення.", "yes": "Слухаю?",
         "time": "Зараз {t}.", "date": "Сьогодні {d}.",
         "calc_fail": "Не вдалося порахувати.",
         "open_ok": "Відкриваю {x}.", "open_unknown": "Не знаю, як відкрити {x}.",
         "open_fail": "Не вдалося запустити {x}.",
+        "browser_unavailable": "Вибраний браузер недоступний. Оберіть інший у налаштуваннях.",
         "search": "Шукаю {q}.",
         "weather_fail": "Не вдалося отримати погоду.",
         "timer_set": "Таймер встановлено: {a} {u}.", "timer_done": "Таймер на {a} {u} завершено.",
         "note_saved": "Записано.", "no_notes": "Нотаток немає.",
         "notes_last": "Останні нотатки: {x}", "notes_cleared": "Нотатки очищено.",
+        "memory_saved": "Добре, збережу це на цьому пристрої.",
+        "memory_empty": "Напишіть, що запам’ятати, наприклад: «запам’ятай, що я люблю короткі відповіді». Такі дані зберігаються локально.",
+        "memory_empty_list": "Поки що збережених спогадів немає. Попросіть мене щось запам’ятати або очистіть пам’ять у налаштуваннях.",
+        "memory_list": "Ось що я пам’ятаю:\n{items}",
+        "memory_cleared": "Збережені спогади видалено з цього пристрою.",
+        "code_review_online": "Для аналізу коду потрібен онлайн-ШІ. Увімкніть онлайн-режим і надішліть «проаналізуй код:» із фрагментом. Я не запускатиму код.",
+        "daily_brief": "Ваш короткий план на день · {date}, {time}\nСистема: {status}\nРежим: {mode}\nОберіть один пріоритет, і я допоможу розбити його на кроки.",
+        "brief_online": "доступні онлайн-інструменти",
+        "brief_offline": "лише офлайн-інструменти",
+        "focus_started": "Фокус-сесію на {m} хвилин розпочато. Я повідомлю, коли час мине.",
+        "focus_done": "Вашу фокус-сесію на {m} хвилин завершено. Зробіть коротку перерву.",
         "random_number": "Випадкове число: {n}.", "random_range_bad": "Вкажіть коректний діапазон не більший за мільярд.",
         "conversion": "{value} {unit}.", "conversion_unknown": "Ці одиниці не можна конвертувати.",
         "status": "{os}, Python {py}",
+        "computer_info": "Комп'ютер: {os}; {architecture}; процесор: {cpu} ({cores} логічних ядер); GPU: {gpu}; ОЗП: {memory}; диск: {disk}.",
+        "unknown": "невідомо",
+        "security_checklist": "Захисний список: встановлюйте оновлення з репозиторіїв дистрибутива; використовуйте звичайний обліковий запис; увімкніть локальний брандмауер; застосовуйте унікальні паролі й MFA; зберігайте зашифровані резервні копії та перевіряйте їх відновлення; видаляйте непотрібні програми й служби; перевірте SSH, якщо він увімкнений. Перед змінами перевіряйте їхню доречність для вашої системи.",
+        "kali_lab": "Лабораторія Kali: завантажте образ з надійного джерела й перевірте опубліковану контрольну суму; запускайте у віртуальній машині зі знімком стану; використовуйте host-only або ізольовану внутрішню мережу (не міст); тренуйтеся лише на навмисно вразливих навчальних цілях усередині лабораторії; створіть знімок перед вправою й відновіть його після. Не підключайте цілі до публічних мереж.",
+        "offline_unknown": "Ця команда недоступна в локальному режимі. Вбудовані функції працюють офлайн; хмарний ШІ вимкнено.",
+        "offline_feature": "Ця функція потребує інтернету й вимкнена в локальному режимі.",
+        "local_online": "Локальний режим B.U.T.L.E.R. Без акаунта й хмарного ШІ; введіть help для команд, security check для локальної перевірки або exit для виходу.",
+        "online_local": "Онлайн-режим B.U.T.L.E.R. Увімкнено ШІ та пошук в інтернеті; запит надсилається до Anthropic і може витрачати кошти API. Перевіряйте джерела.",
+        "online_help": "Команди: help, калькулятор, дата/час, таймер, нотатки, стан системи, характеристики ПК, пошук, погода та відкриття сайтів. Поставте запитання для пошуку ШІ; перегляньте джерела й оцініть, чи довіряєте їм.",
+        "local_help": "Локальні команди: обчислення, дата й час, таймери, нотатки, «запам’ятай, що …», «що ти пам’ятаєш», план на день, фокус-сесія, характеристики ПК, ігрова довідка та перевірки безпеки лише для читання. OCR читає зображення локально за наявності Tesseract.",
         "who": "Ви {name}, вам {age}, локація: {loc}.",
-        "no_ai": "Не знаю такої команди. Задайте ANTHROPIC_API_KEY, і я відповідатиму на будь-що.",
+        "no_ai": "Онлайн-ШІ не налаштовано. Перед запуском B.U.T.L.E.R. задайте змінну середовища ANTHROPIC_API_KEY.",
         "ai_unavailable": "ШІ-сервіс недоступний ({e}).",
+        "ai_input_empty": "Введіть повідомлення.",
+        "ai_input_too_long": "Повідомлення задовге. Максимум: {limit} символів.",
         "help": "Спробуйте: котра година, порахуй 12 помножити на 7, переведи 5 км в mi, "
-                "випадкове число від 1 до 10, відкрий youtube, знайди коти, погода, таймер на 5 хвилин, "
-                "запиши купити молоко, покажи нотатки, стан системи, хто я.",
+                "випадкове число від 1 до 10, покажи нотатки, стан системи, характеристики комп'ютера, "
+                "перевір безпеку, контрольний список безпеки, лабораторія kali, кібербезпека, хто я.",
     },
 }
 
 _DATE_NAMES = {
+    "ja": (
+        ("月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"),
+        ("1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"),
+    ),
     "uk": (_WEEKDAYS_UK, _MONTHS_UK),
     "es": (
         ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"),
@@ -235,7 +304,7 @@ _DATE_NAMES = {
 _LOCALIZED_ASSISTANT_TEXT = {
     "es": {
         "lang_ask": "Código de idioma: ",
-        "online": "Jarvis está listo. ¡Hola, {n}!", "goodbye": "Hasta luego.",
+        "online": "B.U.T.L.E.R. está listo. ¡Hola, {n}!", "goodbye": "Hasta luego.",
         "yes": "¿Sí?", "time": "Son las {t}.", "date": "Hoy es {d}.",
         "calc_fail": "No pude realizar el cálculo.",
         "open_ok": "Abriendo {x}.", "open_unknown": "No sé cómo abrir {x}.",
@@ -248,7 +317,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
         "status": "{os}, Python {py}", "who": "Eres {name}, tienes {age} años y vives en {loc}.",
         "help": "Prueba: qué hora es, fecha, calcula 12 por 7, clima, busca gatos, temporizador de 5 minutos, anota comprar leche, lee notas, estado del sistema.",
         "random_number": "Número aleatorio: {n}.", "conversion": "{value} {unit}.",
-        "welcome": "\n=== Jarvis ===\n1. Registrarse\n2. Iniciar sesión\n3. Salir\n4. Recuperar cuenta eliminada",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. Registrarse\n2. Iniciar sesión\n3. Salir\n4. Recuperar cuenta eliminada",
         "choose": "Elige: ", "invalid_choice": "Opción no válida.",
         "login_user": "Usuario: ", "login_pw": "Contraseña: ",
         "random_range_bad": "Indica un rango válido de hasta mil millones.",
@@ -258,7 +327,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
     },
     "fr": {
         "lang_ask": "Code de langue : ",
-        "online": "Jarvis est prêt. Bonjour, {n} !", "goodbye": "Au revoir.",
+        "online": "B.U.T.L.E.R. est prêt. Bonjour, {n} !", "goodbye": "Au revoir.",
         "yes": "Oui ?", "time": "Il est {t}.", "date": "Nous sommes le {d}.",
         "calc_fail": "Je n’ai pas pu effectuer le calcul.",
         "open_ok": "Ouverture de {x}.", "open_unknown": "Je ne sais pas ouvrir {x}.",
@@ -270,7 +339,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
         "status": "{os}, Python {py}", "who": "Vous êtes {name}, vous avez {age} ans et habitez à {loc}.",
         "help": "Essayez : quelle heure est-il, date, calcule 12 fois 7, météo, cherche chats, minuteur 5 minutes, note acheter du lait, lis les notes, état du système.",
         "random_number": "Nombre aléatoire : {n}.", "conversion": "{value} {unit}.",
-        "welcome": "\n=== Jarvis ===\n1. S’inscrire\n2. Se connecter\n3. Quitter\n4. Récupérer un compte supprimé",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. S’inscrire\n2. Se connecter\n3. Quitter\n4. Récupérer un compte supprimé",
         "choose": "Choix : ", "invalid_choice": "Choix invalide.",
         "login_user": "Nom d’utilisateur : ", "login_pw": "Mot de passe : ",
         "random_range_bad": "Indiquez une plage valide d’un milliard au maximum.",
@@ -280,7 +349,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
     },
     "de": {
         "lang_ask": "Sprachcode: ",
-        "online": "Jarvis ist bereit. Hallo, {n}!", "goodbye": "Auf Wiedersehen.",
+        "online": "B.U.T.L.E.R. ist bereit. Hallo, {n}!", "goodbye": "Auf Wiedersehen.",
         "yes": "Ja?", "time": "Es ist {t} Uhr.", "date": "Heute ist {d}.",
         "calc_fail": "Ich konnte die Berechnung nicht durchführen.",
         "open_ok": "{x} wird geöffnet.", "open_unknown": "Ich weiß nicht, wie ich {x} öffne.",
@@ -292,7 +361,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
         "status": "{os}, Python {py}", "who": "Du bist {name}, {age} Jahre alt und wohnst in {loc}.",
         "help": "Versuche: wie spät ist es, Datum, rechne 12 mal 7, Wetter, suche Katzen, Timer 5 Minuten, Notiz Milch kaufen, Notizen lesen, Systemstatus.",
         "random_number": "Zufallszahl: {n}.", "conversion": "{value} {unit}.",
-        "welcome": "\n=== Jarvis ===\n1. Registrieren\n2. Anmelden\n3. Beenden\n4. Gelöschtes Konto wiederherstellen",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. Registrieren\n2. Anmelden\n3. Beenden\n4. Gelöschtes Konto wiederherstellen",
         "choose": "Auswahl: ", "invalid_choice": "Ungültige Auswahl.",
         "login_user": "Benutzername: ", "login_pw": "Passwort: ",
         "random_range_bad": "Gib einen gültigen Bereich bis maximal eine Milliarde an.",
@@ -302,7 +371,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
     },
     "it": {
         "lang_ask": "Codice lingua: ",
-        "online": "Jarvis è pronto. Ciao, {n}!", "goodbye": "Arrivederci.",
+        "online": "B.U.T.L.E.R. è pronto. Ciao, {n}!", "goodbye": "Arrivederci.",
         "yes": "Sì?", "time": "Sono le {t}.", "date": "Oggi è {d}.",
         "calc_fail": "Non sono riuscito a calcolare.",
         "open_ok": "Apro {x}.", "open_unknown": "Non so come aprire {x}.",
@@ -314,7 +383,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
         "status": "{os}, Python {py}", "who": "Sei {name}, hai {age} anni e vivi a {loc}.",
         "help": "Prova: che ore sono, data, calcola 12 per 7, meteo, cerca gatti, timer 5 minuti, annota compra il latte, leggi note, stato del sistema.",
         "random_number": "Numero casuale: {n}.", "conversion": "{value} {unit}.",
-        "welcome": "\n=== Jarvis ===\n1. Registrati\n2. Accedi\n3. Esci\n4. Recupera account eliminato",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. Registrati\n2. Accedi\n3. Esci\n4. Recupera account eliminato",
         "choose": "Scegli: ", "invalid_choice": "Scelta non valida.",
         "login_user": "Nome utente: ", "login_pw": "Password: ",
         "random_range_bad": "Indica un intervallo valido con ampiezza massima di un miliardo.",
@@ -324,7 +393,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
     },
     "pt": {
         "lang_ask": "Código do idioma: ",
-        "online": "Jarvis está pronto. Olá, {n}!", "goodbye": "Até logo.",
+        "online": "B.U.T.L.E.R. está pronto. Olá, {n}!", "goodbye": "Até logo.",
         "yes": "Sim?", "time": "São {t}.", "date": "Hoje é {d}.",
         "calc_fail": "Não consegui fazer o cálculo.",
         "open_ok": "A abrir {x}.", "open_unknown": "Não sei abrir {x}.",
@@ -336,7 +405,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
         "status": "{os}, Python {py}", "who": "É {name}, tem {age} anos e vive em {loc}.",
         "help": "Experimente: que horas são, data, calcula 12 vezes 7, meteorologia, pesquisa gatos, temporizador 5 minutos, anota comprar leite, lê notas, estado do sistema.",
         "random_number": "Número aleatório: {n}.", "conversion": "{value} {unit}.",
-        "welcome": "\n=== Jarvis ===\n1. Registar\n2. Iniciar sessão\n3. Sair\n4. Recuperar conta eliminada",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. Registar\n2. Iniciar sessão\n3. Sair\n4. Recuperar conta eliminada",
         "choose": "Escolha: ", "invalid_choice": "Opção inválida.",
         "login_user": "Utilizador: ", "login_pw": "Palavra-passe: ",
         "random_range_bad": "Indique um intervalo válido até mil milhões.",
@@ -346,7 +415,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
     },
     "pl": {
         "lang_ask": "Kod języka: ",
-        "online": "Jarvis jest gotowy. Cześć, {n}!", "goodbye": "Do widzenia.",
+        "online": "B.U.T.L.E.R. jest gotowy. Cześć, {n}!", "goodbye": "Do widzenia.",
         "yes": "Tak?", "time": "Jest {t}.", "date": "Dzisiaj jest {d}.",
         "calc_fail": "Nie udało się wykonać obliczenia.",
         "open_ok": "Otwieram {x}.", "open_unknown": "Nie wiem, jak otworzyć {x}.",
@@ -358,7 +427,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
         "status": "{os}, Python {py}", "who": "Jesteś {name}, masz {age} lat i mieszkasz w {loc}.",
         "help": "Spróbuj: która godzina, data, oblicz 12 razy 7, pogoda, szukaj koty, minutnik 5 minut, notatka kup mleko, pokaż notatki, stan systemu.",
         "random_number": "Losowa liczba: {n}.", "conversion": "{value} {unit}.",
-        "welcome": "\n=== Jarvis ===\n1. Rejestracja\n2. Logowanie\n3. Wyjście\n4. Odzyskaj usunięte konto",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. Rejestracja\n2. Logowanie\n3. Wyjście\n4. Odzyskaj usunięte konto",
         "choose": "Wybierz: ", "invalid_choice": "Nieprawidłowy wybór.",
         "login_user": "Nazwa użytkownika: ", "login_pw": "Hasło: ",
         "random_range_bad": "Podaj prawidłowy zakres nie większy niż miliard.",
@@ -368,7 +437,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
     },
     "tr": {
         "lang_ask": "Dil kodu: ",
-        "online": "Jarvis hazır. Merhaba, {n}!", "goodbye": "Görüşürüz.",
+        "online": "B.U.T.L.E.R. hazır. Merhaba, {n}!", "goodbye": "Görüşürüz.",
         "yes": "Evet?", "time": "Saat {t}.", "date": "Bugün {d}.",
         "calc_fail": "Hesaplama yapılamadı.",
         "open_ok": "{x} açılıyor.", "open_unknown": "{x} nasıl açılır bilmiyorum.",
@@ -380,7 +449,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
         "status": "{os}, Python {py}", "who": "{name}, {age} yaşındasınız ve {loc} konumunda yaşıyorsunuz.",
         "help": "Deneyin: saat kaç, tarih, 12 çarpı 7 hesapla, hava durumu, kedi ara, 5 dakika zamanlayıcı, süt al not et, notları oku, sistem durumu.",
         "random_number": "Rastgele sayı: {n}.", "conversion": "{value} {unit}.",
-        "welcome": "\n=== Jarvis ===\n1. Kayıt ol\n2. Giriş yap\n3. Çıkış\n4. Silinen hesabı kurtar",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. Kayıt ol\n2. Giriş yap\n3. Çıkış\n4. Silinen hesabı kurtar",
         "choose": "Seçin: ", "invalid_choice": "Geçersiz seçim.",
         "login_user": "Kullanıcı adı: ", "login_pw": "Parola: ",
         "random_range_bad": "En fazla bir milyarlık geçerli bir aralık girin.",
@@ -390,7 +459,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
     },
     "ar": {
         "lang_ask": "رمز اللغة: ",
-        "online": "جارفس جاهز. مرحبًا، {n}!", "goodbye": "إلى اللقاء.",
+        "online": "B.U.T.L.E.R. جاهز. مرحبًا، {n}!", "goodbye": "إلى اللقاء.",
         "yes": "نعم؟", "time": "الساعة {t}.", "date": "اليوم هو {d}.",
         "calc_fail": "تعذر إجراء الحساب.",
         "open_ok": "جارٍ فتح {x}.", "open_unknown": "لا أعرف كيفية فتح {x}.",
@@ -402,7 +471,7 @@ _LOCALIZED_ASSISTANT_TEXT = {
         "status": "{os}، Python {py}", "who": "أنت {name}، عمرك {age} وتقيم في {loc}.",
         "help": "جرّب: ما الوقت الآن، التاريخ، احسب 12 ضرب 7، الطقس، ابحث عن قطط، مؤقت 5 دقائق، دوّن شراء الحليب، اقرأ الملاحظات، حالة النظام.",
         "random_number": "رقم عشوائي: {n}.", "conversion": "{value} {unit}.",
-        "welcome": "\n=== جارفس ===\n1. إنشاء حساب\n2. تسجيل الدخول\n3. خروج\n4. استعادة حساب محذوف",
+        "welcome": "\n=== B.U.T.L.E.R. ===\n1. إنشاء حساب\n2. تسجيل الدخول\n3. خروج\n4. استعادة حساب محذوف",
         "choose": "اختر: ", "invalid_choice": "خيار غير صالح.",
         "login_user": "اسم المستخدم: ", "login_pw": "كلمة المرور: ",
         "random_range_bad": "أدخل نطاقًا صالحًا لا يتجاوز مليارًا.",
@@ -424,9 +493,11 @@ _LOCALIZED_ACCOUNT_TEXT = {
         "pw": "Contraseña: ", "pw_repeat": "Repite la contraseña: ",
         "exists": "Ya existe una cuenta con ese nombre.",
         "registered": "Registro completo, {n}. Ya puedes iniciar sesión.",
-        "menu": "\n=== Menú principal ===\n1. Iniciar Jarvis (texto)\n2. Iniciar Jarvis (voz)\n3. Ver perfil\n4. Cambiar contraseña\n5. Ajustes\n6. Eliminar cuenta\n7. Cerrar sesión",
+        "menu": "\n=== Menú principal ===\n1. Iniciar B.U.T.L.E.R. (texto)\n2. Iniciar B.U.T.L.E.R. (voz)\n3. Ver perfil\n4. Cambiar contraseña\n5. Ajustes\n6. Eliminar cuenta\n7. Cerrar sesión",
         "no_ai": "No reconozco esa solicitud. Configura ANTHROPIC_API_KEY para activar las respuestas de IA.",
         "ai_unavailable": "El servicio de IA no está disponible ({e}).",
+        "ai_input_empty": "Escribe un mensaje.",
+        "ai_input_too_long": "El mensaje es demasiado largo. Límite: {limit} caracteres.",
     },
     "fr": {
         "name": "Nom : ", "age": "Âge : ", "age_num": "L’âge doit être un nombre.",
@@ -436,9 +507,11 @@ _LOCALIZED_ACCOUNT_TEXT = {
         "pw": "Mot de passe : ", "pw_repeat": "Répétez le mot de passe : ",
         "exists": "Un compte portant ce nom existe déjà.",
         "registered": "Inscription terminée, {n}. Vous pouvez vous connecter.",
-        "menu": "\n=== Menu principal ===\n1. Démarrer Jarvis (texte)\n2. Démarrer Jarvis (voix)\n3. Voir le profil\n4. Changer le mot de passe\n5. Paramètres\n6. Supprimer le compte\n7. Se déconnecter",
+        "menu": "\n=== Menu principal ===\n1. Démarrer B.U.T.L.E.R. (texte)\n2. Démarrer B.U.T.L.E.R. (voix)\n3. Voir le profil\n4. Changer le mot de passe\n5. Paramètres\n6. Supprimer le compte\n7. Se déconnecter",
         "no_ai": "Je ne connais pas cette commande. Configurez ANTHROPIC_API_KEY pour activer l’IA.",
         "ai_unavailable": "Le service d’IA est indisponible ({e}).",
+        "ai_input_empty": "Saisissez un message.",
+        "ai_input_too_long": "Le message est trop long. Limite : {limit} caractères.",
     },
     "de": {
         "name": "Name: ", "age": "Alter: ", "age_num": "Das Alter muss eine Zahl sein.",
@@ -448,9 +521,11 @@ _LOCALIZED_ACCOUNT_TEXT = {
         "pw": "Passwort: ", "pw_repeat": "Passwort wiederholen: ",
         "exists": "Ein Konto mit diesem Namen existiert bereits.",
         "registered": "Registrierung abgeschlossen, {n}. Du kannst dich jetzt anmelden.",
-        "menu": "\n=== Hauptmenü ===\n1. Jarvis starten (Text)\n2. Jarvis starten (Sprache)\n3. Profil anzeigen\n4. Passwort ändern\n5. Einstellungen\n6. Konto löschen\n7. Abmelden",
+        "menu": "\n=== Hauptmenü ===\n1. B.U.T.L.E.R. starten (Text)\n2. B.U.T.L.E.R. starten (Sprache)\n3. Profil anzeigen\n4. Passwort ändern\n5. Einstellungen\n6. Konto löschen\n7. Abmelden",
         "no_ai": "Diesen Befehl kenne ich nicht. Setze ANTHROPIC_API_KEY, um KI-Antworten zu aktivieren.",
         "ai_unavailable": "Der KI-Dienst ist nicht verfügbar ({e}).",
+        "ai_input_empty": "Gib eine Nachricht ein.",
+        "ai_input_too_long": "Die Nachricht ist zu lang. Limit: {limit} Zeichen.",
     },
     "it": {
         "name": "Nome: ", "age": "Età: ", "age_num": "L'età deve essere un numero.",
@@ -460,9 +535,11 @@ _LOCALIZED_ACCOUNT_TEXT = {
         "pw": "Password: ", "pw_repeat": "Ripeti la password: ",
         "exists": "Esiste già un account con questo nome.",
         "registered": "Registrazione completata, {n}. Ora puoi accedere.",
-        "menu": "\n=== Menu principale ===\n1. Avvia Jarvis (testo)\n2. Avvia Jarvis (voce)\n3. Visualizza profilo\n4. Cambia password\n5. Impostazioni\n6. Elimina account\n7. Esci",
+        "menu": "\n=== Menu principale ===\n1. Avvia B.U.T.L.E.R. (testo)\n2. Avvia B.U.T.L.E.R. (voce)\n3. Visualizza profilo\n4. Cambia password\n5. Impostazioni\n6. Elimina account\n7. Esci",
         "no_ai": "Non conosco questo comando. Configura ANTHROPIC_API_KEY per attivare le risposte IA.",
         "ai_unavailable": "Il servizio IA non è disponibile ({e}).",
+        "ai_input_empty": "Inserisci un messaggio.",
+        "ai_input_too_long": "Il messaggio è troppo lungo. Limite: {limit} caratteri.",
     },
     "pt": {
         "name": "Nome: ", "age": "Idade: ", "age_num": "A idade tem de ser um número.",
@@ -472,9 +549,11 @@ _LOCALIZED_ACCOUNT_TEXT = {
         "pw": "Palavra-passe: ", "pw_repeat": "Repita a palavra-passe: ",
         "exists": "Já existe uma conta com este nome.",
         "registered": "Registo concluído, {n}. Já pode iniciar sessão.",
-        "menu": "\n=== Menu principal ===\n1. Iniciar Jarvis (texto)\n2. Iniciar Jarvis (voz)\n3. Ver perfil\n4. Alterar palavra-passe\n5. Definições\n6. Eliminar conta\n7. Terminar sessão",
+        "menu": "\n=== Menu principal ===\n1. Iniciar B.U.T.L.E.R. (texto)\n2. Iniciar B.U.T.L.E.R. (voz)\n3. Ver perfil\n4. Alterar palavra-passe\n5. Definições\n6. Eliminar conta\n7. Terminar sessão",
         "no_ai": "Não conheço esse comando. Configure ANTHROPIC_API_KEY para ativar respostas de IA.",
         "ai_unavailable": "O serviço de IA está indisponível ({e}).",
+        "ai_input_empty": "Escreva uma mensagem.",
+        "ai_input_too_long": "A mensagem é demasiado longa. Limite: {limit} caracteres.",
     },
     "pl": {
         "name": "Imię: ", "age": "Wiek: ", "age_num": "Wiek musi być liczbą.",
@@ -484,9 +563,11 @@ _LOCALIZED_ACCOUNT_TEXT = {
         "pw": "Hasło: ", "pw_repeat": "Powtórz hasło: ",
         "exists": "Konto o tej nazwie już istnieje.",
         "registered": "Rejestracja zakończona, {n}. Możesz się zalogować.",
-        "menu": "\n=== Menu główne ===\n1. Uruchom Jarvis (tekst)\n2. Uruchom Jarvis (głos)\n3. Zobacz profil\n4. Zmień hasło\n5. Ustawienia\n6. Usuń konto\n7. Wyloguj",
+        "menu": "\n=== Menu główne ===\n1. Uruchom B.U.T.L.E.R. (tekst)\n2. Uruchom B.U.T.L.E.R. (głos)\n3. Zobacz profil\n4. Zmień hasło\n5. Ustawienia\n6. Usuń konto\n7. Wyloguj",
         "no_ai": "Nie znam tego polecenia. Ustaw ANTHROPIC_API_KEY, aby włączyć odpowiedzi AI.",
         "ai_unavailable": "Usługa AI jest niedostępna ({e}).",
+        "ai_input_empty": "Wpisz wiadomość.",
+        "ai_input_too_long": "Wiadomość jest za długa. Limit: {limit} znaków.",
     },
     "tr": {
         "name": "Ad: ", "age": "Yaş: ", "age_num": "Yaş sayı olmalıdır.",
@@ -496,9 +577,11 @@ _LOCALIZED_ACCOUNT_TEXT = {
         "pw": "Parola: ", "pw_repeat": "Parolayı tekrarlayın: ",
         "exists": "Bu ada sahip bir hesap zaten var.",
         "registered": "Kayıt tamamlandı, {n}. Şimdi giriş yapabilirsiniz.",
-        "menu": "\n=== Ana menü ===\n1. Jarvis'i başlat (metin)\n2. Jarvis'i başlat (ses)\n3. Profili görüntüle\n4. Parolayı değiştir\n5. Ayarlar\n6. Hesabı sil\n7. Oturumu kapat",
+        "menu": "\n=== Ana menü ===\n1. B.U.T.L.E.R.'i başlat (metin)\n2. B.U.T.L.E.R.'i başlat (ses)\n3. Profili görüntüle\n4. Parolayı değiştir\n5. Ayarlar\n6. Hesabı sil\n7. Oturumu kapat",
         "no_ai": "Bu komutu bilmiyorum. Yapay zekâ yanıtlarını etkinleştirmek için ANTHROPIC_API_KEY ayarlayın.",
         "ai_unavailable": "Yapay zekâ hizmeti kullanılamıyor ({e}).",
+        "ai_input_empty": "Bir mesaj girin.",
+        "ai_input_too_long": "Mesaj çok uzun. Sınır: {limit} karakter.",
     },
     "ar": {
         "name": "الاسم: ", "age": "العمر: ", "age_num": "يجب أن يكون العمر رقمًا.",
@@ -508,11 +591,68 @@ _LOCALIZED_ACCOUNT_TEXT = {
         "pw": "كلمة المرور: ", "pw_repeat": "أعد كتابة كلمة المرور: ",
         "exists": "يوجد حساب بهذا الاسم بالفعل.",
         "registered": "اكتمل التسجيل، {n}. يمكنك تسجيل الدخول الآن.",
-        "menu": "\n=== القائمة الرئيسية ===\n1. تشغيل جارفس (نص)\n2. تشغيل جارفس (صوت)\n3. عرض الملف الشخصي\n4. تغيير كلمة المرور\n5. الإعدادات\n6. حذف الحساب\n7. تسجيل الخروج",
+        "menu": "\n=== القائمة الرئيسية ===\n1. تشغيل B.U.T.L.E.R. (نص)\n2. تشغيل B.U.T.L.E.R. (صوت)\n3. عرض الملف الشخصي\n4. تغيير كلمة المرور\n5. الإعدادات\n6. حذف الحساب\n7. تسجيل الخروج",
         "no_ai": "لا أعرف هذا الأمر. أضف ANTHROPIC_API_KEY لتفعيل إجابات الذكاء الاصطناعي.",
         "ai_unavailable": "خدمة الذكاء الاصطناعي غير متاحة ({e}).",
+        "ai_input_empty": "أدخل رسالة.",
+        "ai_input_too_long": "الرسالة طويلة جدًا. الحد الأقصى: {limit} حرفًا.",
     },
 }
 
 for _code, _translations in _LOCALIZED_ACCOUNT_TEXT.items():
     T[_code].update(_translations)
+
+T["ja"] = {
+    "empty": "この項目は必須です。", "name": "名前: ", "age": "年齢: ",
+    "age_num": "年齢は数字で入力してください。", "ip": "IPアドレス: ",
+    "ip_bad": "IPアドレスが正しくありません。", "location": "場所: ",
+    "port": "ポート (1-65535): ", "pw": "パスワード: ",
+    "pw_repeat": "パスワードを再入力: ", "pw_short": "8文字以上で入力してください。",
+    "pw_mismatch": "パスワードが一致しません。", "lang_ask": "言語コード: ",
+    "welcome": "\n=== B.U.T.L.E.R. ===\n1. 登録\n2. ログイン\n3. 終了\n4. 削除したアカウントを復元",
+    "choose": "選択: ", "invalid_choice": "選択が正しくありません。",
+    "exists": "この名前のアカウントは既にあります。",
+    "registered": "登録しました、{n}さん。ログインできます。",
+    "login_user": "ユーザー名: ", "login_pw": "パスワード: ",
+    "login_ok": "ログインしました。{n}さん、こんにちは。",
+    "login_fail": "ユーザー名またはパスワードが違います（残り{left}回）。",
+    "menu": "\n=== メインメニュー ===\n1. B.U.T.L.E.R.を起動（テキスト）\n2. B.U.T.L.E.R.を起動（音声）\n3. プロフィール\n4. パスワード変更\n5. 設定\n6. アカウント削除\n7. ログアウト",
+    "settings": "\n=== 設定 ===\n1. 場所を変更\n2. IPを変更\n3. ポートを変更\n4. 言語を変更\n5. 戻る",
+    "saved": "保存しました。", "bye": "さようなら。",
+    "online": "B.U.T.L.E.R.を起動しました。こんにちは、{n}さん。",
+    "goodbye": "さようなら。", "yes": "はい。", "time": "現在の時刻は{t}です。",
+    "date": "今日は{d}です。", "calc_fail": "計算できませんでした。",
+    "open_ok": "{x}を開きます。", "open_unknown": "{x}の開き方がわかりません。",
+    "browser_unavailable": "選択したブラウザーが見つかりません。設定から変更してください。",
+    "search": "{q}を検索します。", "weather_fail": "天気情報を取得できませんでした。",
+    "timer_set": "タイマーを{a}{u}に設定しました。", "timer_done": "{a}{u}のタイマーが終了しました。",
+    "note_saved": "メモしました。", "no_notes": "メモはありません。",
+    "memory_saved": "この端末に保存しました。", "memory_empty_list": "保存された記憶はありません。",
+    "memory_cleared": "この端末の記憶を削除しました。",
+    "code_review_online": "コードレビューにはオンラインAIが必要です。コードは実行しません。",
+    "daily_brief": "今日の概要 · {date} {time}\nシステム: {status}\nモード: {mode}\nまず優先事項を一つ選びましょう。",
+    "brief_online": "オンライン機能が利用可能", "brief_offline": "オフライン機能のみ",
+    "focus_started": "{m}分の集中セッションを開始しました。",
+    "focus_done": "{m}分の集中セッションが終了しました。少し休憩しましょう。",
+    "random_number": "乱数: {n}。", "conversion_unknown": "その単位は変換できません。",
+    "status": "{os}、Python {py}",
+    "computer_info": "PC: {os}; {architecture}; CPU: {cpu}（論理コア{cores}個）; メモリ: {memory}; ディスク: {disk}。",
+    "unknown": "不明", "offline_unknown": "このコマンドはオフラインで利用できません。クラウドAIは無効です。",
+    "offline_feature": "この機能にはインターネット接続が必要です。",
+    "local_online": "B.U.T.L.E.R.ローカルモード。アカウントとクラウドAIは不要です。「ヘルプ」でコマンドを表示します。",
+    "online_local": "B.U.T.L.E.R.オンラインモード。質問はAnthropicに送信され、API料金が発生する場合があります。",
+    "local_help": "ローカルコマンド: 計算、日時、タイマー、メモ、記憶、PC情報、セキュリティ確認、集中セッション。",
+    "online_help": "ヘルプ、計算、日時、タイマー、メモ、PC情報、検索、天気を利用できます。回答の出典を確認してください。",
+    "no_ai": "オンラインAIが設定されていません。B.U.T.L.E.R.の起動前にANTHROPIC_API_KEYを環境変数に設定してください。",
+    "ai_unavailable": "AIサービスを利用できません（{e}）。", "ai_input_empty": "メッセージを入力してください。",
+    "ai_input_too_long": "メッセージが長すぎます。上限: {limit}文字。",
+    "help": "例: 今何時、今日の日付、計算 12 * 7、変換 5 キロメートル から マイル、検索 猫、天気 東京、タイマー 5 分、集中セッション、PC仕様、ゲーム用PC仕様。",
+    "note_saved": "メモに保存しました。", "no_notes": "メモはありません。",
+    "notes_last": "最近のメモ: {x}", "notes_cleared": "メモを削除しました。",
+    "random_range_bad": "正しい範囲を入力してください（最大幅は10億です）。",
+    "conversion": "{value} {unit}です。",
+    "security_checklist": "防御の基本: OSとアプリを更新し、日常作業では標準ユーザーを使い、ファイアウォールを有効にし、固有パスワードと多要素認証を使い、バックアップを復元テストしてください。",
+    "kali_lab": "Kaliは仮想マシンとスナップショットを使い、ホストオンリーまたは隔離ネットワークで実行してください。公開ネットワーク上の機器を検査しないでください。",
+    "computer_info": "PC: {os}; {architecture}; CPU: {cpu}（論理コア{cores}個）; GPU: {gpu}; メモリ: {memory}; ディスク: {disk}。",
+    "who": "{name}さんは{age}歳、{loc}在住です。",
+}

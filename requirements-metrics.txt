@@ -1,0 +1,2 @@
+# Optional CPU and RAM percentages in the text system-status command.
+psutil>=5.9

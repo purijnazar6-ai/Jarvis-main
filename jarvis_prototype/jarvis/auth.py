@@ -98,7 +98,9 @@ def save_users(users: dict[str, User]) -> None:
 
 
 def _save_private_json(path: Path, data: dict[str, dict[str, object]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name == "posix":
+        os.chmod(path.parent, 0o700)
     fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     temporary_path = Path(temporary_name)
     try:
@@ -223,6 +225,7 @@ def authenticate(users: dict[str, User], recovery_records: dict[str, RecoveryRec
             record.recoverable = False
         notes = config.DATA_DIR / "notes" / f"{user.uid}.txt"
         notes.unlink(missing_ok=True)
+        _forget_user_memory(user.uid)
         users.pop(key)
         log.warning("Account deleted after failed logins: %s", user.name)
     return None
@@ -294,4 +297,14 @@ def delete_user(
         record.salt = ""
         record.pw_hash = ""
         record.recoverable = False
+    _forget_user_memory(user.uid)
     log.info("Account deleted: %s", user.name)
+
+
+def _forget_user_memory(uid: str) -> None:
+    from .memory import forget_all
+
+    try:
+        forget_all(uid)
+    except OSError as exc:
+        log.warning("Could not remove saved memory for deleted account (%s)", type(exc).__name__)

@@ -1,17 +1,19 @@
-"""Interactive entry point: register / log in, then use the account menu or start Jarvis."""
+"""Interactive entry point: register / log in, then use the account menu or start B.U.T.L.E.R."""
 from __future__ import annotations
 
 import getpass
 import logging
 import platform  # noqa: F401  (kept for easy extension of the profile screen)
 import re
+import uuid
 
-from . import auth, config
+from . import auth, config, preferences
 from .assistant import Session, handle
 from .assistant.speech import (Speaker, VoiceUnavailable, listen_voice,
-                               strip_wake_word, voice_libs_installed)
+                               VoiceRecognitionError, is_voice_cancel, strip_wake_word,
+                               voice_libs_installed)
 from .auth import User
-from .i18n import SUPPORTED, language_choices, set_lang, t
+from .i18n import language_choices, normalize_language, set_lang, t
 
 log = logging.getLogger(__name__)
 EXIT_RX = re.compile(r"^(exit|quit|goodbye|bye|shut down|вихід|до побачення)\b", re.IGNORECASE)
@@ -61,8 +63,8 @@ def ask_new_password(prompt_key: str = "pw") -> str:
 
 
 def ask_lang() -> str:
-    choice = input(f"{t('lang_ask')}[{language_choices()}] ").strip().lower()
-    return choice if choice in SUPPORTED else "en"
+    choice = input(f"{t('lang_ask')}[{language_choices()}] ").strip()
+    return normalize_language(choice)
 
 
 # --------------------------------------------------------------------------- #
@@ -226,6 +228,9 @@ def run_assistant(user: User, voice: bool) -> None:
                     print(t("voice_no_mic"))
                     voice = False
                     continue
+                except VoiceRecognitionError:
+                    print(t("voice_service_fail"))
+                    continue
                 if not heard:
                     continue
                 text = strip_wake_word(heard)
@@ -233,6 +238,9 @@ def run_assistant(user: User, voice: bool) -> None:
                     continue
                 if not text:
                     session.speaker.say(t("yes"))
+                    continue
+                if is_voice_cancel(text):
+                    session.speaker.say(t("cancelled"))
                     continue
                 print(f"You: {text}")
             else:
@@ -243,6 +251,42 @@ def run_assistant(user: User, voice: bool) -> None:
                 session.speaker.say(t("goodbye"))
                 break
             session.speaker.say(handle(text, session))
+    except KeyboardInterrupt:
+        print()
+    finally:
+        session.close()
+        session.speaker.close()
+
+
+def run_local_assistant(lang: str | None = None, *, online: bool = False) -> None:
+    """Run built-in skills without an account; optionally enable AI and web access."""
+    lang = normalize_language(lang or str(preferences.load()["language"]))
+    set_lang(lang)
+    user = User(
+        name="Local user",
+        age=0,
+        location="local",
+        ip="127.0.0.1",
+        port=0,
+        salt="",
+        pw_hash="",
+        lang=lang,
+        uid=uuid.uuid4().hex[:12],
+    )
+    session = Session(user, Speaker(enabled=False, lang=lang), offline=not online)
+    print(t("online_local" if online else "local_online"))
+    try:
+        while True:
+            try:
+                text = input("You: ").strip()
+            except EOFError:
+                break
+            if not text:
+                continue
+            if EXIT_RX.match(text):
+                print(t("goodbye"))
+                break
+            print(f"B.U.T.L.E.R.: {handle(text, session)}")
     except KeyboardInterrupt:
         print()
     finally:
@@ -281,8 +325,7 @@ def main_menu(
 def main() -> None:
     config.setup_logging()
     try:
-        lang = input(f"Language / Мова [{language_choices()}]: ").strip().lower()
-        lang = lang if lang in SUPPORTED else "en"
+        lang = normalize_language(input(f"Language / Мова [{language_choices()}]: ").strip())
         set_lang(lang)
         users = auth.load_users()
         recovery_records = auth.load_recovery_records()
