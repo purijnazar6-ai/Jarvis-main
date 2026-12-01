@@ -32,7 +32,37 @@ npm install
 npm run dev
 ```
 
+Choose how to run B.U.T.L.E.R.:
+
+- **Website:** `./run-site.sh` (or `./run.sh`) starts the web app at `http://localhost:3000`.
+- **Desktop app (Linux/BSD):** `./run-app.sh` opens the same app in a Chromium app window in fullscreen, with a fresh temporary browser profile. A graphical session and Chromium are required; set `BUTLER_BROWSER` if its executable has a different name. The Linux desktop-menu installer is `./install-linux-desktop.sh`.
+
+The website and desktop launchers use POSIX shell and support Linux and BSD hosts with Node.js 20+, npm, and the project dependencies installed (the launch scripts install dependencies on first run). On BSD, install Node.js/npm and, for the desktop variant, Chromium using your system's package manager. The desktop app's local server binds to `127.0.0.1`; Docker deployments continue to bind to the configured container host. System monitoring uses portable CPU, memory, disk, and uptime APIs; network rates and hardware temperatures may be unavailable outside Linux. Security checks run portable user/SSH checks on BSD and clearly mark Linux-specific kernel/container checks as unassessed.
+
 Set `GEMINI_API_KEY` in `.env` (server-side only; never expose secrets in client code) to enable Online Gemini AI mode and structured triage.
+
+## Reminders
+
+Set reminders in chat or by voice, for example `remind me in 10 minutes to take a break` or `remind me at 18:30 to buy bread`. Ukrainian commands are supported too: `нагадай через 10 хвилин зателефонувати` or `нагадай о 18:30 купити хліб`. Use `show reminders` to list pending reminders and `cancel reminder <ID>` to cancel one. Reminders are stored locally under the app data directory (`$XDG_DATA_HOME/butler`, or `~/.local/share/butler` by default; override it with `BUTLER_DATA_DIR`) with private file permissions. The app must be running to show a reminder when it becomes due; overdue reminders are delivered the next time the app is open. Desktop notifications are used only if the browser has already granted notification permission.
+
+## Adding a Skill Plugin
+
+Local assistant skills are loaded from `server/skills/plugins/`. Add a `.ts` or `.js` module that default-exports a `SkillPlugin` from `server/skillTypes.ts`:
+
+```ts
+import type { SkillPlugin } from '../../skillTypes.js';
+
+const exampleSkill: SkillPlugin = {
+  name: 'example',
+  priority: 50,
+  canHandle: (text) => /^hello$/i.test(text.trim()),
+  handle: () => ({ reply: 'Hello!' }),
+};
+
+export default exampleSkill;
+```
+
+Plugins run in ascending priority order; the built-in local skills are the final fallback. Keep `canHandle` specific and return `null` from `handle` if the plugin cannot produce a response. Invalid plugin modules or load errors are surfaced rather than silently ignored.
 
 ## Scripts
 

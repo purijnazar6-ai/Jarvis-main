@@ -1234,6 +1234,24 @@ button {
   border-radius: 8px;
 }
 
+.policy-required-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 190, 80, 0.55);
+  border-radius: 6px;
+  background: rgba(255, 190, 80, 0.1);
+  color: #ffd27a;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.policy-required-notice svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
 .policy-notice-copy {
   display: flex;
   flex-direction: column;

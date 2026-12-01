@@ -31,21 +31,21 @@ class SystemMonitor {
   private gpuTemp: number | null = null;
 
   constructor() {
-    if (process.platform === 'linux') {
-      this.lastCpu = this.readCpuTimes();
-      this.lastNet = this.readNetworkBytes();
-    }
+    this.lastCpu = this.readCpuTimes();
+    if (process.platform === 'linux') this.lastNet = this.readNetworkBytes();
   }
 
   private readCpuTimes(): [number, number] | null {
     try {
-      const firstLine = fs.readFileSync('/proc/stat', 'ascii').split('\n')[0] ?? '';
-      const fields = firstLine.trim().split(/\s+/);
-      if (fields[0] !== 'cpu' || fields.length < 5) return null;
-      const counters = fields.slice(1).map((v) => parseInt(v, 10) || 0);
-      const total = counters.slice(0, 8).reduce((a, b) => a + b, 0);
-      const idle = counters[3] + (counters[4] ?? 0);
-      return [total, idle];
+      const cpus = os.cpus();
+      if (!cpus.length) return null;
+      return cpus.reduce<[number, number]>(
+        ([total, idle], cpu) => {
+          const times = cpu.times;
+          return [total + times.user + times.nice + times.sys + times.irq + times.idle, idle + times.idle];
+        },
+        [0, 0],
+      );
     } catch {
       return null;
     }
@@ -193,17 +193,15 @@ class SystemMonitor {
     const elapsedSec = (now - this.lastSampleAt) / 1000;
 
     let cpuPercent: number | null = null;
-    if (process.platform === 'linux') {
-      const currentCpu = this.readCpuTimes();
-      if (this.lastCpu && currentCpu) {
-        const totalDelta = currentCpu[0] - this.lastCpu[0];
-        const idleDelta = currentCpu[1] - this.lastCpu[1];
-        if (totalDelta > 0 && idleDelta >= 0) {
-          cpuPercent = Math.max(0, Math.min(100, ((totalDelta - idleDelta) / totalDelta) * 100));
-        }
+    const currentCpu = this.readCpuTimes();
+    if (this.lastCpu && currentCpu) {
+      const totalDelta = currentCpu[0] - this.lastCpu[0];
+      const idleDelta = currentCpu[1] - this.lastCpu[1];
+      if (totalDelta > 0 && idleDelta >= 0) {
+        cpuPercent = Math.max(0, Math.min(100, ((totalDelta - idleDelta) / totalDelta) * 100));
       }
-      if (currentCpu) this.lastCpu = currentCpu;
     }
+    if (currentCpu) this.lastCpu = currentCpu;
 
     let rxRate: number | null = null;
     let txRate: number | null = null;

@@ -110,6 +110,7 @@ export function toBcp47Locale(code?: string | null): string {
 
 const MESSAGES: Record<string, Record<string, string>> = {
   en: {
+    terms_required: 'Accept the Terms of Use and Privacy Policy before entering B.U.T.L.E.R.',
     name_bad: 'Name must contain only letters, spaces, and hyphens.',
     age_bad: 'Age must be a whole number.',
     location_empty: 'Location cannot be empty.',
@@ -179,6 +180,7 @@ const MESSAGES: Record<string, Record<string, string>> = {
     ai_input_too_long: 'Your message is too long. Limit: {limit} characters.',
   },
   uk: {
+    terms_required: 'Прийміть Умови використання та Політику конфіденційності, перш ніж увійти до B.U.T.L.E.R.',
     name_bad: 'Ім’я може містити лише літери, пробіли та дефіси.',
     age_bad: 'Вік має бути цілим числом.',
     location_empty: 'Місцезнаходження не може бути порожнім.',

@@ -318,9 +318,6 @@ function readIntFile(filePath: string): number | null {
 }
 
 export function runSecurityChecks(): SecurityCheck[] {
-  if (process.platform !== 'linux') {
-    return [{ name: 'Platform', status: 'info', detail: 'Local checks currently support Linux only.' }];
-  }
   const checks: SecurityCheck[] = [];
   const uid = typeof process.geteuid === 'function' ? process.geteuid() : -1;
   checks.push({
@@ -332,41 +329,49 @@ export function runSecurityChecks(): SecurityCheck[] {
         : 'Running as a non-root user.',
   });
 
-  const aslr = readIntFile('/proc/sys/kernel/randomize_va_space');
-  checks.push({
-    name: 'Address randomization',
-    status: aslr === 2 ? 'ok' : aslr !== null ? 'review' : 'unknown',
-    detail:
-      aslr === 2
-        ? 'Full ASLR is enabled.'
-        : aslr !== null
-          ? `Setting is ${aslr}; review the system policy.`
-          : 'Could not read the kernel setting.',
-  });
+  if (process.platform === 'linux') {
+    const aslr = readIntFile('/proc/sys/kernel/randomize_va_space');
+    checks.push({
+      name: 'Address randomization',
+      status: aslr === 2 ? 'ok' : aslr !== null ? 'review' : 'unknown',
+      detail:
+        aslr === 2
+          ? 'Full ASLR is enabled.'
+          : aslr !== null
+            ? `Setting is ${aslr}; review the system policy.`
+            : 'Could not read the kernel setting.',
+    });
 
-  const dmesg = readIntFile('/proc/sys/kernel/dmesg_restrict');
-  checks.push({
-    name: 'Kernel log access',
-    status: dmesg === 1 ? 'ok' : dmesg !== null ? 'review' : 'unknown',
-    detail:
-      dmesg === 1
-        ? 'Unprivileged kernel log access is restricted.'
-        : dmesg !== null
-          ? 'Unprivileged kernel log access is not restricted; review the system policy.'
-          : 'Could not read the kernel setting.',
-  });
+    const dmesg = readIntFile('/proc/sys/kernel/dmesg_restrict');
+    checks.push({
+      name: 'Kernel log access',
+      status: dmesg === 1 ? 'ok' : dmesg !== null ? 'review' : 'unknown',
+      detail:
+        dmesg === 1
+          ? 'Unprivileged kernel log access is restricted.'
+          : dmesg !== null
+            ? 'Unprivileged kernel log access is not restricted; review the system policy.'
+            : 'Could not read the kernel setting.',
+    });
 
-  const ptrace = readIntFile('/proc/sys/kernel/yama/ptrace_scope');
-  checks.push({
-    name: 'Process tracing',
-    status: ptrace !== null ? (ptrace > 0 ? 'ok' : 'review') : 'unknown',
-    detail:
-      ptrace !== null
-        ? ptrace > 0
-          ? 'Restricted by the kernel.'
-          : 'Unrestricted; review whether this is appropriate for this machine.'
-        : 'Kernel setting is unavailable or unsupported.',
-  });
+    const ptrace = readIntFile('/proc/sys/kernel/yama/ptrace_scope');
+    checks.push({
+      name: 'Process tracing',
+      status: ptrace !== null ? (ptrace > 0 ? 'ok' : 'review') : 'unknown',
+      detail:
+        ptrace !== null
+          ? ptrace > 0
+            ? 'Restricted by the kernel.'
+            : 'Unrestricted; review whether this is appropriate for this machine.'
+          : 'Kernel setting is unavailable or unsupported.',
+    });
+  } else {
+    checks.push({
+      name: 'Kernel security settings',
+      status: 'info',
+      detail: `Linux /proc-based kernel checks are not applicable to ${process.platform}; review this system's native sysctl and security policy.`,
+    });
+  }
 
   checks.push({
     name: 'Local data isolation',
@@ -400,36 +405,44 @@ export function runSecurityChecks(): SecurityCheck[] {
     });
   }
 
-  // Check container runtime isolation posture (read-only)
-  const inDockerEnv = fs.existsSync('/.dockerenv');
-  let inContainerCgroup = false;
-  try {
-    const cg = fs.readFileSync('/proc/1/cgroup', 'utf-8');
-    inContainerCgroup = /docker|containerd|kubepods|podman|lxc/i.test(cg);
-  } catch {
-    // ignore
-  }
-  const hasDockerSock = fs.existsSync('/var/run/docker.sock');
-  if (hasDockerSock) {
-    checks.push({
-      name: 'Docker socket isolation',
-      status: 'review',
-      detail: '/var/run/docker.sock is accessible inside this runtime; mounting the Docker socket grants host-equivalent privileges.',
-    });
-  } else if (inDockerEnv || inContainerCgroup) {
-    checks.push({
-      name: 'Container runtime posture',
-      status: uid === 0 ? 'review' : 'ok',
-      detail:
-        uid === 0
-          ? 'Running inside a container as root (UID 0); switch Dockerfile USER to a non-root account.'
-          : 'Isolated inside container namespace with non-root UID and no exposed Docker socket.',
-    });
+  if (process.platform === 'linux') {
+    // Check Linux container runtime isolation posture (read-only)
+    const inDockerEnv = fs.existsSync('/.dockerenv');
+    let inContainerCgroup = false;
+    try {
+      const cg = fs.readFileSync('/proc/1/cgroup', 'utf-8');
+      inContainerCgroup = /docker|containerd|kubepods|podman|lxc/i.test(cg);
+    } catch {
+      // ignore
+    }
+    const hasDockerSock = fs.existsSync('/var/run/docker.sock');
+    if (hasDockerSock) {
+      checks.push({
+        name: 'Docker socket isolation',
+        status: 'review',
+        detail: '/var/run/docker.sock is accessible inside this runtime; mounting the Docker socket grants host-equivalent privileges.',
+      });
+    } else if (inDockerEnv || inContainerCgroup) {
+      checks.push({
+        name: 'Container runtime posture',
+        status: uid === 0 ? 'review' : 'ok',
+        detail:
+          uid === 0
+            ? 'Running inside a container as root (UID 0); switch Dockerfile USER to a non-root account.'
+            : 'Isolated inside container namespace with non-root UID and no exposed Docker socket.',
+      });
+    } else {
+      checks.push({
+        name: 'Container runtime posture',
+        status: 'info',
+        detail: 'Running directly on host OS (container socket not exposed).',
+      });
+    }
   } else {
     checks.push({
       name: 'Container runtime posture',
       status: 'info',
-      detail: 'Running directly on host OS (container socket not exposed).',
+      detail: `Linux container checks are not applicable to ${process.platform}; BSD jail/container posture is not assessed.`,
     });
   }
 
@@ -1156,5 +1169,4 @@ export function analyzeDockerConfigOffline(config: string): OfflineFinding[] {
 
   return findings;
 }
-
 

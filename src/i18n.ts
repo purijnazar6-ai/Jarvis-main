@@ -36,6 +36,7 @@ type UiDict = {
   navKnowledge: string;
   settings: string;
   signOut: string;
+  emergencyExit: string;
   geminiAi: string;
   offlineOnly: string;
   send: string;
@@ -57,6 +58,7 @@ type UiDict = {
   termsModalTitle: string;
   termsTabLabel: string;
   privacyTabLabel: string;
+  termsRequired: string;
   close: string;
 };
 
@@ -69,6 +71,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'Knowledge',
     settings: 'Settings',
     signOut: 'Sign out',
+    emergencyExit: 'Emergency Exit',
     geminiAi: 'Gemini AI',
     offlineOnly: 'Offline Only',
     send: 'Send',
@@ -91,6 +94,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     termsModalTitle: 'Terms of Use & Privacy Policy',
     termsTabLabel: 'Terms of Use',
     privacyTabLabel: 'Privacy Policy',
+    termsRequired: 'Accept the Terms of Use and Privacy Policy before entering B.U.T.L.E.R.',
     close: 'Close',
   },
   uk: {
@@ -101,6 +105,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'База знань',
     settings: 'Налаштування',
     signOut: 'Вийти',
+    emergencyExit: 'Екстрений вихід',
     geminiAi: 'Gemini AI',
     offlineOnly: 'Лише офлайн',
     send: 'Надіслати',
@@ -123,6 +128,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     termsModalTitle: 'Умови використання та Політика конфіденційності',
     termsTabLabel: 'Умови використання',
     privacyTabLabel: 'Політика конфіденційності',
+    termsRequired: 'Прийміть Умови використання та Політику конфіденційності, перш ніж увійти до B.U.T.L.E.R.',
     close: 'Закрити',
   },
   es: {
@@ -133,6 +139,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'Conocimiento',
     settings: 'Ajustes',
     signOut: 'Cerrar sesión',
+    emergencyExit: 'Salida de emergencia',
     geminiAi: 'Gemini AI',
     offlineOnly: 'Solo sin conexión',
     send: 'Enviar',
@@ -155,6 +162,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     termsModalTitle: 'Términos de Uso y Política de Privacidad',
     termsTabLabel: 'Términos de Uso',
     privacyTabLabel: 'Política de Privacidad',
+    termsRequired: 'Acepta los Términos de Uso y la Política de Privacidad antes de entrar en B.U.T.L.E.R.',
     close: 'Cerrar',
   },
   fr: {
@@ -165,6 +173,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'Connaissances',
     settings: 'Paramètres',
     signOut: 'Déconnexion',
+    emergencyExit: 'Sortie d’urgence',
     geminiAi: 'Gemini AI',
     offlineOnly: 'Hors ligne',
     send: 'Envoyer',
@@ -187,6 +196,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     termsModalTitle: "Conditions d'utilisation et Politique de confidentialité",
     termsTabLabel: "Conditions d'utilisation",
     privacyTabLabel: 'Confidentialité',
+    termsRequired: "Acceptez les conditions d'utilisation et la politique de confidentialité avant d'accéder à B.U.T.L.E.R.",
     close: 'Fermer',
   },
   de: {
@@ -197,6 +207,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'Wissensbasis',
     settings: 'Einstellungen',
     signOut: 'Abmelden',
+    emergencyExit: 'Notausgang',
     geminiAi: 'Gemini AI',
     offlineOnly: 'Nur Offline',
     send: 'Senden',
@@ -219,6 +230,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     termsModalTitle: 'Nutzungsbedingungen & Datenschutzerklärung',
     termsTabLabel: 'Nutzungsbedingungen',
     privacyTabLabel: 'Datenschutz',
+    termsRequired: 'Akzeptieren Sie die Nutzungsbedingungen und Datenschutzerklärung, bevor Sie B.U.T.L.E.R. öffnen.',
     close: 'Schließen',
   },
   it: {
@@ -228,9 +240,11 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'Conoscenza',
     settings: 'Impostazioni',
     signOut: 'Esci',
+    emergencyExit: 'Uscita di emergenza',
     send: 'Invia',
     termsAcceptBtn: 'Accetta e applica',
     termsReviewBtn: 'Termini e Privacy',
+    termsRequired: 'Accetta i Termini di utilizzo e l’Informativa sulla privacy prima di accedere a B.U.T.L.E.R.',
   },
   pt: {
     navAssistant: 'Assistente',
@@ -239,9 +253,11 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'Conhecimento',
     settings: 'Configurações',
     signOut: 'Sair',
+    emergencyExit: 'Saída de emergência',
     send: 'Enviar',
     termsAcceptBtn: 'Aceitar e aplicar',
     termsReviewBtn: 'Termos e Privacidade',
+    termsRequired: 'Aceite os Termos de Uso e a Política de Privacidade antes de entrar no B.U.T.L.E.R.',
   },
   pl: {
     navAssistant: 'Asystent',
@@ -250,9 +266,11 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'Baza wiedzy',
     settings: 'Ustawienia',
     signOut: 'Wyloguj',
+    emergencyExit: 'Wyjście awaryjne',
     send: 'Wyślij',
     termsAcceptBtn: 'Akceptuj i zastosuj',
     termsReviewBtn: 'Warunki i prywatność',
+    termsRequired: 'Zaakceptuj Warunki użytkowania i Politykę prywatności, aby wejść do B.U.T.L.E.R.',
   },
   tr: {
     navAssistant: 'Asistan',
@@ -261,9 +279,11 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'Bilgi Bankası',
     settings: 'Ayarlar',
     signOut: 'Çıkış',
+    emergencyExit: 'Acil çıkış',
     send: 'Gönder',
     termsAcceptBtn: 'Kabul Et ve Uygula',
     termsReviewBtn: 'Koşullar ve Gizlilik',
+    termsRequired: 'B.U.T.L.E.R.’a girmeden önce Kullanım Koşulları ve Gizlilik Politikasını kabul edin.',
   },
   ar: {
     navAssistant: 'المساعد',
@@ -273,6 +293,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'المعرفة',
     settings: 'الإعدادات',
     signOut: 'تسجيل الخروج',
+    emergencyExit: 'خروج طارئ',
     geminiAi: 'Gemini AI',
     offlineOnly: 'دون اتصال فقط',
     send: 'إرسال',
@@ -285,6 +306,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     termsAcceptBtn: 'موافقة وتطبيق',
     termsReviewBtn: 'مراجعة الشروط والخصوصية',
     termsAppliedTag: 'مُطبّق',
+    termsRequired: 'يجب قبول شروط الاستخدام وسياسة الخصوصية قبل الدخول إلى B.U.T.L.E.R.',
     close: 'إغلاق',
   },
   ja: {
@@ -295,6 +317,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     navKnowledge: 'ナレッジベース',
     settings: '設定',
     signOut: 'サインアウト',
+    emergencyExit: '緊急退出',
     geminiAi: 'Gemini AI',
     offlineOnly: 'オフライン専用',
     send: '送信',
@@ -307,6 +330,7 @@ const UI_STRINGS: Record<string, Partial<UiDict>> = {
     termsAcceptBtn: '同意して適用',
     termsReviewBtn: '規約とポリシーを確認',
     termsAppliedTag: '適用済み',
+    termsRequired: 'B.U.T.L.E.R. に入る前に利用規約とプライバシーポリシーに同意してください。',
     close: '閉じる',
   },
 };

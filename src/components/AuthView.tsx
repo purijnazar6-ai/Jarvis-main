@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, FileText, LogIn, RotateCcw, Shield, ShieldCheck, Terminal, UserPlus } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileText, LogIn, RotateCcw, Shield, ShieldCheck, Terminal, UserPlus } from 'lucide-react';
 import { isRtlLanguage, normalizeClientLanguage, uiText } from '../i18n';
 import { LANGUAGE_OPTIONS, UserInfo, UserPreferences } from '../types';
 
@@ -44,14 +44,23 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const acceptance = () => ({
+    terms_accepted: true,
+    terms_accepted_at: termsAcceptedAt,
+  });
+
   const launchLocalMode = async () => {
     setError('');
+    if (!termsAcceptedAt) {
+      setError(uiText(lang, 'termsRequired'));
+      return;
+    }
     setBusy(true);
     try {
       const resp = await fetch('/api/auth/local', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lang }),
+        body: JSON.stringify({ lang, ...acceptance() }),
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Could not start local mode');
@@ -67,6 +76,11 @@ export const AuthView: React.FC<AuthViewProps> = ({
     e.preventDefault();
     setError('');
 
+    if (!termsAcceptedAt) {
+      setError(uiText(lang, 'termsRequired'));
+      return;
+    }
+
     if (tab === 'register' && password !== repeatPassword) {
       setError(uiText(lang, 'passwordsMismatch'));
       return;
@@ -78,8 +92,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
         tab === 'login' ? '/api/auth/login' : tab === 'register' ? '/api/auth/register' : '/api/auth/resurrect';
       const payload =
         tab === 'login'
-          ? { name, password, lang }
-          : { name, password, age: Number(age), location, ip, port, lang };
+          ? { name, password, lang, ...acceptance() }
+          : { name, password, age: Number(age), location, ip, port, lang, ...acceptance() };
 
       const resp = await fetch(endpoint, {
         method: 'POST',
@@ -144,6 +158,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
           <div className="muted-copy" style={{ fontSize: '0.8rem' }}>
             {uiText(lang, 'termsNoticeSummary')}
           </div>
+          {!termsAcceptedAt && (
+            <div className="policy-required-notice" role="alert" aria-live="assertive">
+              <AlertTriangle size={15} aria-hidden="true" />
+              <span>{uiText(lang, 'termsRequired')}</span>
+            </div>
+          )}
           <div className="row-gap">
             {!termsAcceptedAt && (
               <button type="button" className="btn btn-sm btn-accent" onClick={onAcceptTerms}>
@@ -160,7 +180,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
           type="button"
           className="btn btn-accent"
           onClick={launchLocalMode}
-          disabled={busy}
+          disabled={busy || !termsAcceptedAt}
         >
           <Terminal size={16} />
           {uiText(lang, 'launchLocal')}
@@ -314,7 +334,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
           )}
 
           <div className="form-field full" style={{ marginTop: 4 }}>
-            <button type="submit" className="btn" disabled={busy}>
+            <button type="submit" className="btn" disabled={busy || !termsAcceptedAt}>
               <Shield size={15} />
               {busy
                 ? uiText(lang, 'working')

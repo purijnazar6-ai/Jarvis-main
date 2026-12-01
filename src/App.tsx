@@ -245,6 +245,60 @@ export function App() {
     [preferences?.language, preferences?.speech_enabled, preferences?.speech_rate, preferences?.speech_volume],
   );
 
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    let polling = false;
+    const pollDueReminders = async () => {
+      if (polling) return;
+      polling = true;
+      try {
+        const response = await fetch('/api/reminders/due', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok || !active) return;
+        const payload = (await response.json()) as {
+          reminders?: Array<{ id: string; text: string; dueAt: string }>;
+        };
+        for (const reminder of payload.reminders ?? []) {
+          if (!active) break;
+          const content =
+            normalizeClientLanguage(preferences?.language) === 'uk'
+              ? `Нагадування: ${reminder.text}`
+              : `Reminder: ${reminder.text}`;
+          setMessages((previous) =>
+            previous.some((message) => message.id === `reminder-${reminder.id}`)
+              ? previous
+              : [
+                  ...previous,
+                  {
+                    id: `reminder-${reminder.id}`,
+                    role: 'system',
+                    content,
+                    timestamp: new Date().toTimeString().slice(0, 5),
+                  },
+                ],
+          );
+          speakText(content);
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('B.U.T.L.E.R.', { body: content });
+          }
+        }
+      } catch {
+        // A later poll retries if the server is temporarily unreachable.
+      } finally {
+        polling = false;
+      }
+    };
+
+    void pollDueReminders();
+    const intervalId = window.setInterval(() => void pollDueReminders(), 10000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [preferences?.language, speakText, token]);
+
   const acceptTermsAndPrivacy = useCallback(async () => {
     const stamp = new Date().toISOString();
     setTermsAcceptedAt(stamp);
@@ -641,6 +695,34 @@ export function App() {
     setMessages([]);
   };
 
+  const handleEmergencyExit = () => {
+    const activeToken = token;
+    try {
+      recognitionRef.current?.abort?.();
+    } catch (err) {
+      console.error('Could not stop voice recognition during emergency exit.', err);
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setListening(false);
+    setFocusRunning(false);
+    setShowSettings(false);
+    setShowTermsModal(false);
+    setSaveReplyModal(null);
+    setPrefilledArtifact('');
+    setToken(null);
+    setUser(null);
+    setPreferences(null);
+    setMessages([]);
+
+    if (activeToken) {
+      void apiJson('/api/auth/logout', activeToken, { method: 'POST' }).catch((err) => {
+        console.error('Could not invalidate the session during emergency exit.', err);
+      });
+    }
+
+    window.close();
+  };
+
   const handleSaveMemoryModal = async () => {
     if (!token || !saveReplyModal?.trim()) return;
     await apiJson('/api/memory', token, {
@@ -737,6 +819,15 @@ export function App() {
           </button>
           <button type="button" className="btn btn-sm" onClick={handleLogout}>
             <LogOut size={14} /> {uiText(preferences.language, 'signOut')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-danger"
+            onClick={handleEmergencyExit}
+            aria-label={uiText(preferences.language, 'emergencyExit')}
+            title={uiText(preferences.language, 'emergencyExit')}
+          >
+            <LogOut size={14} /> {uiText(preferences.language, 'emergencyExit')}
           </button>
         </div>
       </header>
@@ -1080,9 +1171,13 @@ export function App() {
 
           {activeTab === 'chat' && (
             <div className="chat-container">
-              <div className="quick-prompts">
+              <div className="quick-prompts" role="group" aria-label="Quick commands">
                 {(offline
                   ? [
+                      { label: 'System status', cmd: 'system status' },
+                      { label: 'SSH permissions', cmd: 'ssh security' },
+                      { label: 'Daily briefing', cmd: 'daily briefing' },
+                      { label: 'PC specs', cmd: 'pc specs' },
                       { label: 'ISO 27001 audit', cmd: 'iso audit' },
                       { label: 'ISO 27003 guide', cmd: 'iso 27003 clause 6' },
                       { label: 'Host audit', cmd: 'security check' },
@@ -1093,6 +1188,10 @@ export function App() {
                       { label: 'Help', cmd: 'help' },
                     ]
                   : [
+                      { label: 'System status', cmd: 'system status' },
+                      { label: 'SSH permissions', cmd: 'ssh security' },
+                      { label: 'Daily briefing', cmd: 'daily briefing' },
+                      { label: 'PC specs', cmd: 'pc specs' },
                       { label: 'Host audit', cmd: 'security check' },
                       { label: 'ISO 27001 A.8.15', cmd: 'iso 27001 A.8.15' },
                       {
@@ -1115,6 +1214,8 @@ export function App() {
                     key={q.label}
                     type="button"
                     className="quick-chip"
+                    disabled={sending}
+                    title={q.cmd}
                     onClick={() => sendMessage(q.cmd)}
                   >
                     {q.label}

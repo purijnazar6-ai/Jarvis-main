@@ -65,6 +65,7 @@ import {
 } from './server/isoStandards.js';
 import { systemMonitor } from './server/systemMonitor.js';
 import { detectAiTaskMode, handleAssistantInput, tryLocalSkill } from './server/skills.js';
+import { takeDueReminders } from './server/reminders.js';
 import { isAnyAiConfigured, streamAi } from './server/ai.js';
 import { analyzeSecurityArtifact, GroundingSource, isGeminiConfigured } from './server/gemini.js';
 
@@ -100,12 +101,36 @@ function sanitizeUser(user: User) {
   };
 }
 
+function requireTermsAcceptance(req: Request, res: Response): string | null {
+  const body = req.body as {
+    lang?: unknown;
+    terms_accepted?: unknown;
+    terms_accepted_at?: unknown;
+  };
+  const acceptedAt =
+    body?.terms_accepted === true && typeof body.terms_accepted_at === 'string'
+      ? body.terms_accepted_at.trim()
+      : '';
+  if (acceptedAt && Number.isFinite(Date.parse(acceptedAt))) {
+    return acceptedAt.slice(0, 40);
+  }
+
+  const lang = normalizeLanguage(typeof body?.lang === 'string' ? body.lang : undefined);
+  res.status(428).json({ error: t(lang, 'terms_required') });
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Auth & Account Lifecycle
 // ---------------------------------------------------------------------------
 app.post('/api/auth/local', (req, res) => {
+  const termsAcceptedAt = requireTermsAcceptance(req, res);
+  if (!termsAcceptedAt) return;
+
   const lang = normalizeLanguage(typeof req.body?.lang === 'string' ? req.body.lang : undefined);
   const prefs = getOrCreatePreferences(LOCAL_USER.uid, lang, 'Local user');
+  prefs.terms_accepted = true;
+  prefs.terms_accepted_at = termsAcceptedAt;
   if (typeof req.body?.lang === 'string') {
     prefs.language = lang;
     LOCAL_USER.lang = lang;
@@ -123,6 +148,9 @@ app.post('/api/auth/local', (req, res) => {
 });
 
 app.post('/api/auth/register', (req, res) => {
+  const termsAcceptedAt = requireTermsAcceptance(req, res);
+  if (!termsAcceptedAt) return;
+
   const name = String(req.body?.name ?? '').trim();
   const age = Number(req.body?.age);
   const location = String(req.body?.location ?? '').trim();
@@ -164,6 +192,8 @@ app.post('/api/auth/register', (req, res) => {
   };
   users.set(key, user);
   const prefs = getOrCreatePreferences(user.uid, lang, name);
+  prefs.terms_accepted = true;
+  prefs.terms_accepted_at = termsAcceptedAt;
   const session = createSession(user.uid);
 
   res.status(201).json({
@@ -179,6 +209,9 @@ app.post('/api/auth/register', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
+  const termsAcceptedAt = requireTermsAcceptance(req, res);
+  if (!termsAcceptedAt) return;
+
   const name = String(req.body?.name ?? '').trim();
   const password = String(req.body?.password ?? '');
   const lang = normalizeLanguage(typeof req.body?.lang === 'string' ? req.body.lang : 'en');
@@ -194,6 +227,8 @@ app.post('/api/auth/login', (req, res) => {
     user.failed = 0;
     user.lockedUntil = 0;
     const prefs = getOrCreatePreferences(user.uid, user.lang, user.name);
+    prefs.terms_accepted = true;
+    prefs.terms_accepted_at = termsAcceptedAt;
     const session = createSession(user.uid);
     return res.json({
       token: session.token,
@@ -242,6 +277,9 @@ app.post('/api/auth/login', (req, res) => {
 });
 
 app.post('/api/auth/resurrect', (req, res) => {
+  const termsAcceptedAt = requireTermsAcceptance(req, res);
+  if (!termsAcceptedAt) return;
+
   const name = String(req.body?.name ?? '').trim();
   const password = String(req.body?.password ?? '');
   const age = Number(req.body?.age);
@@ -300,6 +338,8 @@ app.post('/api/auth/resurrect', (req, res) => {
   record.resurrected = true;
 
   const prefs = getOrCreatePreferences(user.uid, lang, user.name);
+  prefs.terms_accepted = true;
+  prefs.terms_accepted_at = termsAcceptedAt;
   const session = createSession(user.uid);
   res.json({
     message: t(lang, 'account_resurrected', { n: user.name }),
@@ -611,6 +651,10 @@ app.get('/api/system/metrics', requireSession, (req: AuthedRequest, res) => {
   res.json({ disabled: false, snapshot: systemMonitor.sample() });
 });
 
+app.get('/api/reminders/due', requireSession, (req: AuthedRequest, res) => {
+  res.json({ reminders: takeDueReminders(req.session!.uid) });
+});
+
 app.get('/api/security/checks', requireSession, (_req, res) => {
   res.json({
     checks: runSecurityChecks(),
@@ -752,6 +796,7 @@ app.post('/api/ai/security-analyze', requireSession, async (req: AuthedRequest, 
 // Vite Dev Middleware or Production Static Server
 // ---------------------------------------------------------------------------
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || '127.0.0.1';
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
@@ -815,8 +860,8 @@ export class ErrorOverlay extends HTMLElement {}
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`B.U.T.L.E.R. listening on http://0.0.0.0:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`B.U.T.L.E.R. listening on http://${HOST}:${PORT}`);
   });
 }
 
