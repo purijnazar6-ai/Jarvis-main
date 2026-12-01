@@ -1,4 +1,4 @@
-import pytest
+import unittest
 
 from jarvis.assistant.extra_skills import (
     convert,
@@ -15,12 +15,12 @@ def test_calc_basic():
 
 
 def test_calc_rejects_code():
-    with pytest.raises((ValueError, SyntaxError)):
+    with unittest.TestCase().assertRaises((ValueError, SyntaxError)):
         safe_calc("__import__('os').system('echo hi')")
 
 
 def test_calc_exponent_limit():
-    with pytest.raises(ValueError):
+    with unittest.TestCase().assertRaises(ValueError):
         safe_calc("9 ** 9999")
 
 
@@ -41,7 +41,7 @@ def test_convert_temperature():
 
 
 def test_convert_incompatible():
-    with pytest.raises(ValueError):
+    with unittest.TestCase().assertRaises(ValueError):
         convert(1, "kg", "km")
 
 
