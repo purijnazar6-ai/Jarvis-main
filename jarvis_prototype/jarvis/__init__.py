@@ -1,5 +1,0 @@
-"""B.U.T.L.E.R.: account system + modular voice/text assistant."""
-__version__ = "1.0.0"
-DISPLAY_VERSION = "1.00"
-EDITION = "Vanilla Edition"
-PRODUCT_TITLE = f"B.U.T.L.E.R. {EDITION} {DISPLAY_VERSION}"

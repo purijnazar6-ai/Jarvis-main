@@ -1,26 +1,20 @@
-# License and attribution
+# Third-Party Licenses & Standards Notice
 
-SPDX-License-Identifier: MIT  
-Copyright © 2026 B.U.T.L.E.R. contributors
+B.U.T.L.E.R. Vanilla Edition is licensed under the **MIT License** (see `LICENSE`).
+Original source code, UI themes, and bundled project assets (`public/butler-logo.png`) are covered by that license unless noted otherwise.
 
-Original project-authored B.U.T.L.E.R. source code, scripts, documentation, and
-bundled project assets are made available under the MIT License in [LICENSE](LICENSE),
-unless a file carries a different notice. The license permits use, modification,
-redistribution, and commercial use, subject to its notice and warranty terms.
+## Open-Source Dependencies
 
-The base application uses the Python standard library. Optional integrations
-may use separately installed packages or system tools, including `psutil`,
-`SpeechRecognition`, `PyAudio`, `pyttsx3`, Tesseract OCR, and Poppler's
-`pdftotext`. These components are not bundled by this project. Each retains its
-own copyright and license; follow the notices supplied by the package manager or
-upstream project when installing or redistributing them. Anthropic AI and web
-search are remote services, not part of this software distribution, and are
-subject to their provider's terms.
+| Package | License (SPDX) | Role |
+| --- | --- | --- |
+| `react`, `react-dom` | MIT | Client UI runtime |
+| `express` | MIT | HTTP & SSE API server |
+| `@google/genai` | Apache-2.0 | Server-side Gemini AI & Google Search grounding SDK |
+| `lucide-react` | ISC | Monochrome UI iconography |
+| `vite`, `@vitejs/plugin-react` | MIT | Frontend bundler & dev middleware |
+| `typescript` | Apache-2.0 | Static type checking |
+| `tsx` | MIT | TypeScript Node.js execution |
 
-The MIT license applies to the project materials; it does not grant rights to
-third-party names, logos, or marks that may appear in integrations or examples.
+## ISO/IEC 27001 & ISO/IEC 27003 Notice
 
-The project has a forward-looking security roadmap informed by ISO/IEC 27002 and
-ISO/IEC 27033 in [SECURITY_ROADMAP.md](SECURITY_ROADMAP.md). The roadmap is not an
-audit, certification, or claim that this software or its operators conform to
-those standards.
+Built-in controls, rules, and implementation guidance for **ISO/IEC 27001:2022** and **ISO/IEC 27003:2017** (`server/isoStandards.ts`) are original educational and operational readiness summaries authored for this project. They do not reproduce copyrighted ISO/IEC standard documents and do not constitute an official compliance audit or certification.

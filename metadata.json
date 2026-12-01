@@ -1,0 +1,8 @@
+{
+  "name": "B.U.T.L.E.R. Vanilla Edition",
+  "description": "Local-first cybersecurity assistant, threat triage workbench, and defensive system monitor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,1 +1,0 @@
-# The base assistant has no third-party Python runtime dependencies.

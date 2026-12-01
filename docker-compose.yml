@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+services:
+  butler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: butler-vanilla-edition:1.0.0
+    container_name: butler-workbench
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: "1.0"
+    restart: unless-stopped

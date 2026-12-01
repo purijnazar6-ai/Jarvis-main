@@ -1,3 +1,0 @@
-# B.U.T.L.E.R. core has no third-party Python runtime dependencies.
-# Optional voice packages: install from requirements-voice.txt.
-# Optional psutil integration: install from requirements-metrics.txt.
